@@ -21,18 +21,18 @@ amplifiers, which run from 3.3 V.
 |---|---|
 | Supply `VDD` | 1.08, 1.20, 1.32 V; `VSS` = 0 V |
 | Temperature | −40, 27, 125 °C |
-| MOS corners | `mos_tt`, `mos_ff`, `mos_ss`, `mos_sf`, `mos_fs` (`cornerMOSlv.lib`) |
+| MOS corners | `mos_tt`, `mos_ff`, `mos_ss`, `mos_sf`, `mos_fs` (`cornerMOSlv.lib`). Rows 8b and 9 use the matching `_mismatch` sections (§5) |
 | Resistor corners | `res_typ`, `res_bcs`, `res_wcs` (`cornerRES.lib`), crossed with the above whenever a resistor is in the signal or bias path |
-| Compensation capacitor | Metal-metal: nominal × {0.8, 1.0, 1.2}, or the wider range issue #3 records. MOS capacitor: the `cornerMOSCAP.lib` corners, crossed with the above |
+| Compensation capacitor | Metal-metal: nominal × {0.8, 1.0, 1.2}, or the wider range issue #3 records. MOS capacitor: **OPEN**. `cornerMOSCAP.lib` has no skew corners, so it defines no sweep (§6) |
 | Load | 2 pF from output to `VSS`; no resistive load |
 | Bias | External reference current, 10 µA nominal, ideal source. A different value needs a decision record. No on-chip bias generator |
 | Input common mode `VCM` | `VDD`/2 unless the row says otherwise |
 | Output operating point | `VOUT` = `VDD`/2 unless the row says otherwise |
-| AC benches | Loop closed at DC only. For AC the loop is broken with the inverting input at AC ground |
+| AC benches | Loop closed at DC only. For AC the loop is broken with the inverting input at AC ground, except where row 9 drives it (§5) |
 | "DC" value | The low-frequency shelf, read at 1 Hz; the bench shows it is flat to within 0.1 dB up to 10 Hz |
 
 The base grid is 45 points (5 × 3 × 3). With resistors it is 135, and with a
-three-value capacitor sweep 405.
+three-value metal-metal capacitor sweep 405.
 
 **Extracted recheck.** Every row is rerun on the extracted netlist (with
 parasitics) over the same grid, the same statistics and the same limits. No
@@ -99,8 +99,8 @@ while the individual inputs swing outside that interval.
 | 6 | Unity-gain step between `VDD`/2 − 0.1 V and `VDD`/2 + 0.1 V, with an input edge of 1 ns; and an open-loop drive of ±0.3 V per input in antiphase. The graded figure is from the overdriven drive: output slope between 30 % and 70 % of `VDD`, worse of the two edges. The unity-gain step is reported (overshoot and settling to 0.1 %), not graded |
 | 7 | Noise analysis, input-referred, integrated 100 Hz–1 MHz; spot values at 100 Hz, 1 kHz, 1 MHz reported |
 | 8a | DC, unity feedback, mismatch off, at `VCM` = the low end, middle and high end of row 11 |
-| 8b | Monte Carlo, mismatch on (`mm_ok=1` on every transistor), N ≥ 300 per grid point and `VCM` of 8a, fixed recorded seed. Mean and sample σ of Vos; also report the count of samples with \|Vos\| > 7 mV and the 95 % confidence interval on σ. The statistic stands for a two-sided 99.73 % yield **if** Vos is normal; the record reports whether it is |
-| 9 | Same Monte Carlo draw as 8b. Per sample, r = \|Acm/Adm\| (linear). CMRR₃σ = −20·log10(mean(r) + 3·σ(r)), computed in linear units, never by averaging dB. Also report the mismatch-off value and the worst sample |
+| 8b | Monte Carlo, mismatch on. Both are required: the `mos_tt_mismatch`, `mos_ff_mismatch`, `mos_ss_mismatch`, `mos_sf_mismatch` or `mos_fs_mismatch` section matching the grid corner, **and** `mm_ok=1` on every transistor, on the schematic and on the extracted netlist. The deterministic sections accept `mm_ok` but do not vary devices (PDK `f7bca32`). Before grading, a mismatch-sensitive control with the same setup shows nonzero spread; zero σ at any grid point is a fail. N ≥ 300 per grid point and `VCM` of 8a, fixed recorded seed. Mean and sample σ of Vos; also report the count of samples with \|Vos\| > 7 mV and the 95 % confidence interval on σ. The statistic stands for a two-sided 99.73 % yield **if** Vos is normal; the record reports whether it is |
+| 9 | Same Monte Carlo draw as 8b, with the same sections, flag and nonzero-spread control. Both AC gains of a sample are taken at one DC operating point with the same device parameters (no redraw between them). Adm: differential drive, +0.5 V AC on the non-inverting input and −0.5 V on the inverting input. Acm: 1 V AC, equal and in phase, on both inputs. Per sample, r = \|Acm/Adm\| (linear). CMRR₃σ = −20·log10(mean(r) + 3·σ(r)), computed in linear units, never by averaging dB. Also report the mismatch-off value (deterministic sections) and the worst sample |
 | 10 | AC on `VDD`, mismatch off; Adm/Avdd at the DC shelf. The reference source is ideal, so this excludes the reference's own supply sensitivity. PSRR− is not specified (§6) |
 | 11 | Rows 3, 8a, 8b and 9 met at all three `VCM` points (low, middle, high). The window qualifies DC performance. Rows 4–6 use mid-supply bias, so phase margin at the window edges is ungraded |
 | 12 | DC sweep of `VOUT` with `VCM` = `VDD`/2: incremental open-loop gain ≥ 54 dB at every point from 0.2 V to `VDD` − 0.2 V (half of row 3, so the static gain error at most doubles at the ends) |
@@ -116,6 +116,7 @@ versions and seeds.
 | Item | Missing evidence |
 |---|---|
 | Area (row 14) | A capacitor choice with its area per pF (#3), the input-pair gate area from the offset study (#5), a topology (#4), and a floorplan |
+| MOS capacitor sweep | Only if #3 picks a MOS capacitor. #3's bias-dependent statistical characterization must supply the spread, and a decision record must set how it enters the schematic and extracted grids. Until then, rows that depend on the capacitor cannot pass with a MOS capacitor |
 | PSRR− | No intended use has set a figure: the supply here is one rail against ground. Needs a consumer with a ground-noise requirement |
 | AC CMRR and PSRR | No consumer bandwidth requirement. Reported at 1 kHz, 100 kHz and 1 MHz, not graded |
 | Input capacitance | #5's gate-area table. Reported, not graded |

@@ -96,7 +96,8 @@ the spec holds.
 Temperature is −40 to 125 °C on every row. Grids cover the five MOS corners and
 three supplies, and the three resistor corners wherever a resistor is in the
 signal or bias path. The metal-metal capacitor has no corner models on this
-process, so rows that depend on it sweep its value by at least ±20 %.
+process, so rows that depend on it sweep its value by at least ±20 %. The sweep
+for a MOS capacitor is open.
 
 Issue #1 stays open through ratification. On the ratifying PR, push
 `Status: RATIFIED` before requesting review. For partial ratification, mark

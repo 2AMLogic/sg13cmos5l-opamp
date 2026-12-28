@@ -39,8 +39,15 @@ limits say nothing about compatibility with any 3.3 V interface.
 Intended use: an on-chip amplifier in closed loop (buffer up to gain of about
 10), single 1.2 V supply, capacitive load, signals within 0.1 V of mid-supply at
 the input and 0.2 V or more from either rail at the output, settling to 0.1 % of
-a 0.2 V step within 500 ns. These are chosen requirements; no consumer has
-stated them.
+a 0.2 V step within 500 ns at unity gain. These are chosen requirements; no
+consumer has stated them.
+
+The 500 ns budget covers unity gain only. With the single-pole estimate used
+below, a 5 MHz amplifier at noise gain 10 has a time constant of 318 ns and
+needs about 2.2 µs to settle to 0.1 % of its final value, before any slewing.
+No settling time is asked at gains above one. The budget sizes rows 4 and 6 and
+is not a pass rule: row 6's unity-gain step is reported only, and meeting rows
+4–6 does not by itself guarantee it.
 
 | Row | Derivation |
 |---|---|
@@ -51,7 +58,7 @@ stated them.
 | GBW ≥ 5 MHz | Unity-gain linear time constant 32 ns; 6.9 time constants (0.1 %) is 220 ns |
 | Slew ≥ 5 V/µs | 40 ns for a 0.2 V step; with the line above, about 260 ns, inside 500 ns with room for slower settling near the edges of the range |
 | Phase margin ≥ 60° | Little ringing in the unity-gain step; same figure as the sibling blocks |
-| Noise ≤ 100 µVrms | A 0.5 Vpp sine (177 mVrms) then has about 65 dB signal-to-noise over 100 Hz–1 MHz |
+| Noise ≤ 100 µVrms | The largest sine inside the ±0.1 V input window, 0.2 Vpp (70.7 mVrms), then has about 57 dB signal-to-noise over 100 Hz–1 MHz, referred to the input; feedback-network noise is not included |
 | Input range `VDD`/2 ± 0.1 V | The window assumed above. It contains every bench bias point |
 | Output 0.2 V to `VDD` − 0.2 V | The window assumed above; also the output window of the public 1.2 V gain test condition in §4 |
 
@@ -65,8 +72,8 @@ macro, none is specified into 2 pF only, and only two cover 1.2 V or below.
 |---|---|---|---|---|---|---|---|
 | [LMV321](https://www.ti.com/lit/ds/symlink/lmv321.pdf) (SLOS263Y) | 2.7 V and 5 V, 25 °C | 83.5 dB min (15 V/mV, 5 V, 2 kΩ) | 50 dB min, 63 typ (2.7 V, VCM 0–1.7 V) | 50 dB min, 60 typ (2.7–5 V) | 7 mV | 170 µA max (2.7 V) | 1 MHz (CL 200 pF) / 1 V/µs |
 | [TLV9001](https://www.ti.com/lit/ds/symlink/tlv9001.pdf) (SBOS833R) | 1.8–5.5 V | 104 dB min (5.5 V, 10 kΩ) | 63 dB min, 77 typ (5.5 V, full range, −40–125 °C) | 80 dB min, 105 typ | 1.6 mV (5 V, 25 °C) | 85 µA max over temperature (5.5 V) | 1 MHz / 2 V/µs |
-| [TLV9041](https://www.ti.com/lit/ds/symlink/tlv9041.pdf) (SBOS836H) | 1.2–5.5 V | 98 dB typ (1.2 V, 10 kΩ, output 0.2 V from rails) | 60 dB min, 77 typ (1.2 V, VCM up to V+ − 0.7 V, −40–125 °C) | 80 dB min (±0.6 to ±2.75 V) | 2.25 mV (25 °C) | 13 µA max (5.5 V) | 350 kHz / 0.2 V/µs (5.5 V) |
-| [NCS2001](https://www.onsemi.com/pdf/datasheet/ncs2001-d.pdf) (Rev. 20) | ±2.5 V table (part runs from 0.9 V), 25 °C | 86–92 dB typ (20–40 kV/V) | 60 dB min, 70 typ | 55 dB min, 65 typ | 6 mV | not compared | 1.4 MHz / not compared |
+| [TLV9041](https://www.ti.com/lit/ds/symlink/tlv9041.pdf) (SBOS836H) | 1.2–5.5 V | 98 dB typ (1.2 V, 10 kΩ, output 0.2 V from rails) | 60 dB min, 77 typ (1.2 V, VCM up to V+ − 0.7 V = 0.5 V, −40–125 °C); full input range: 60 dB typ, no min | 80 dB min (±0.6 to ±2.75 V) | 2.25 mV (25 °C) | 13 µA max (5.5 V) | 350 kHz / 0.2 V/µs (5.5 V) |
+| [NCS2001](https://www.onsemi.com/pdf/datasheet/ncs2001-d.pdf) (Rev. 20) | ±2.5 V table (part runs from 0.9 V), 25 °C | 10 kΩ: 86 dB min, 92 typ (20 / 40 kV/V). 2 kΩ: 83.5 dB min, 92 typ (15 / 40 kV/V) | 60 dB min, 70 typ | 55 dB min, 65 typ | 6 mV | not compared | 1.4 MHz / not compared |
 
 The TLV9041 minimum/typical split was read from the table's column layout;
 reviewers should confirm it in the PDF.
@@ -77,7 +84,10 @@ reviewers should confirm it in the PDF.
   state one. It is kept because §3 needs no more with a capacitive load, the
   parts drive resistive loads and use more stages, and nothing shows that more
   is reachable at 1.2 V here. 70 dB is the stretch.
-- CMRR: 50 dB equals LMV321's minimum and is 10 to 13 dB below the other three.
+- CMRR: 50 dB equals LMV321's minimum and is 10 to 13 dB below the minima of
+  the other three. TLV9041's minimum applies only below 0.5 V common mode at a
+  1.2 V supply; over row 11's 0.50–0.70 V window it is not a guaranteed
+  comparison (60 dB typical, no minimum, for the full range).
   The LMV321 figure is at 2.7 V and 25 °C; ours must hold over supply,
   temperature, corners and mismatch.
 - PSRR+: 50 dB equals LMV321's minimum (measured by moving the supply from 2.7
@@ -114,7 +124,7 @@ load.
 | Input range | OPEN | `VDD`/2 ± 0.1 V | §3 |
 | Output range | OPEN | 0.2 V to `VDD` − 0.2 V | §3 |
 | Area | OPEN | OPEN | No floorplan, capacitor or device size |
-| Capacitor sweep | "stated sweep" | ±20 % minimum | A floor until #3 sets the range |
+| Capacitor sweep | "stated sweep" | ±20 % minimum (metal-metal); MOS capacitor OPEN | A floor until #3 sets the range. MOS capacitors have no skew corners |
 
 GBW, slew and noise now follow from the assumed use in §3. The sibling's
 history is the reason for literal limits with a separate design target: its
@@ -142,8 +152,8 @@ The rail, device flavour, load and 60 / 50 / 50 dB figures are unchanged.
 - **#5 (offset)**: the budget is 1 mV systematic and 7 mV for \|mean\| + 3σ,
   N ≥ 300. It still has to deliver the gate-area, capacitance and noise table.
 - **#6 (compensation)**: phase margin limit 60°, schematic design target 65°;
-  GBW 5 MHz and slew 5 V/µs replace 4.74 and 7.51; capacitor sweep at least
-  ±20 %; three resistor corners.
+  GBW 5 MHz and slew 5 V/µs replace 4.74 and 7.51; metal-metal capacitor
+  sweep at least ±20 % (MOS capacitor sweep open until #3 supplies it); three resistor corners.
 
 ## 7. Risks
 
