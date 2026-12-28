@@ -4,6 +4,7 @@
     cd sim
     python3 input-pair-offset/bench.py            # (re)write the fragments
     python3 input-pair-offset/run.py simulate     # prints the record id
+    python3 input-pair-offset/run.py simulate <id>  # finish an interrupted run
     python3 input-pair-offset/run.py report <id>  # record from the stored data
 
 The Monte Carlo runs go through ``klt sim`` on the backend the host selects
@@ -34,6 +35,7 @@ VDD = 1.2
 N_ON, N_OFF, N_CORNER = 1000, 50, 300
 SEED_ON, SEED_OFF, SEED_CORNER = 20261228, 30261228, 40261228
 CHECK_SIZE = 3  # 16 um2, L = 0.5 um
+ATTEMPTS = 6    # submissions per run when the fleet has no capacity
 SIZES = range(len(bench.SIZES))
 
 
@@ -60,17 +62,27 @@ def read_csv(path: Path) -> list[dict]:
     return [dict(zip(names, map(float, line.split(",")[1:]))) for line in body]
 
 
-def simulate() -> str:
+def simulate(resume: str | None = None) -> str:
+    """Monte Carlo runs already stored in a resumed bundle are not repeated."""
     pdk = find_pdk()
     pdk.check_osdi()
     git = report.git_provenance(REPO_ROOT)
-    record_id, bundle = report.reserve_record_id(REPO_ROOT, HERE, git=git)
+    if resume:
+        record_id, bundle = resume, HERE / "corners" / resume
+        # The unfinished bundle itself must not mark the tree dirty.
+        git["dirty"] = bool(report._git(
+            "status", "--porcelain", "--", ".", ":!sim/input-pair-offset/corners",
+            cwd=REPO_ROOT))
+    else:
+        record_id, bundle = report.reserve_record_id(REPO_ROOT, HERE, git=git)
     work = HERE / "_build" / record_id
     names = sorted({j[1] for j in jobs()} | {"deterministic", "systematic"})
     benches = {}
     for name in names:
-        benches[name] = testbench.load(HERE / "testbench" / name)
-        testbench.freeze(benches[name], bundle / "frozen" / name)
+        frozen = bundle / "frozen" / name
+        benches[name] = testbench.load(frozen if resume else HERE / "testbench" / name)
+        if not resume:
+            testbench.freeze(benches[name], frozen)
 
     meta = {"git": git, "ngspice_local": runner.ngspice_version(),
             "pdk": {k: v for k, v in pdk.provenance().items() if k != "path"},
@@ -84,19 +96,30 @@ def simulate() -> str:
 
     def one(job):
         tag, name, corners, temp, n, seed = job
-        points = [PvtPoint(CORNERS[c], temp, VDD, i) for i, c in enumerate(corners)]
-        samples, header = fleet.run_mc(benches[name], pdk, points, n, seed,
-                                       work, bundle / "mc", tag)
-        for corner, rows in samples.items():
-            write_csv(bundle / "mc" / f"{tag}.{corner}.csv", rows)
-        env = header.get("environment") or {}
+        mc = bundle / "mc"
+        envelope = mc / f"{tag}.envelope.json"
+        if not all((mc / f"{tag}.{c}.csv").is_file() for c in corners):
+            points = [PvtPoint(CORNERS[c], temp, VDD, i) for i, c in enumerate(corners)]
+            for attempt in range(1, ATTEMPTS + 1):
+                try:
+                    samples, _ = fleet.run_mc(benches[name], pdk, points, n, seed,
+                                              work / f"try{attempt}-{tag}", mc, tag)
+                    break
+                except RuntimeError as exc:
+                    # Only a full fleet is worth retrying.
+                    if "batch_no_capacity" not in str(exc) or attempt == ATTEMPTS:
+                        raise
+                    print(f"{tag}: no capacity, attempt {attempt}", flush=True)
+            for corner, rows in samples.items():
+                write_csv(mc / f"{tag}.{corner}.csv", rows)
+        env = json.loads(envelope.read_text()).get("environment") or {}
         print(f"{tag}: done", flush=True)
         return tag, {"corners": corners, "temp_c": temp, "n": n, "seed": seed,
                      "engine_version": env.get("engine_version"),
                      "job_id": (env.get("remote") or {}).get("job_id")}
 
     with ThreadPoolExecutor(max_workers=4) as pool:
-        meta["runs"] = dict(pool.map(one, jobs()))
+        meta["runs"] = dict(pool.map(one, list(jobs())))
     (bundle / "meta.json").write_text(json.dumps(meta, indent=1) + "\n")
     return record_id
 
@@ -361,8 +384,8 @@ def make_report(record_id: str) -> Path:
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["simulate"]:
-        print(simulate())
+    if sys.argv[1:2] == ["simulate"] and len(sys.argv) <= 3:
+        print(simulate(*sys.argv[2:]))
     elif len(sys.argv) == 3 and sys.argv[1] == "report":
         print(make_report(sys.argv[2]))
     else:
