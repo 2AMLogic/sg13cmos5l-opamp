@@ -51,9 +51,15 @@ has no way to know in advance.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
-from dataclasses import dataclass
+import re
+import shlex
+import subprocess
+import sys
+import dataclasses
+from dataclasses import dataclass, field
 from pathlib import Path
 
 HARNESS_DIR = Path(__file__).resolve().parent
@@ -116,6 +122,50 @@ class Pdk:
     source: str           # how it was found (for provenance)
     model_lib_rel: str    # relative path to the model .lib file, from config
     design_include_rel: str | None = None
+    #: Extra per-family model libraries (``model_libs``), e.g. res / cap.
+    model_libs_rel: dict[str, str] = field(default_factory=dict)
+    #: The proven install revision, when sim/pdk.json pins one.
+    revision: str | None = None
+    #: OSDI objects every deck loads, and where sim/tools/build-osdi.sh puts them.
+    osdi_names: tuple[str, ...] = ()
+    osdi_dir: Path | None = None
+
+    def lib_for(self, family: str) -> Path:
+        """Model ``.lib`` file holding ``family``'s corner sections."""
+        rel = self.model_libs_rel.get(family)
+        return self.path / rel if rel else self.model_lib
+
+    @property
+    def osdi_files(self) -> list[Path]:
+        return [self.osdi_dir / f"{name}.osdi" for name in self.osdi_names]
+
+    def check_osdi(self) -> None:
+        """Raise :class:`PdkNotFound` naming every required object that is absent."""
+        missing = [str(p) for p in self.osdi_files if not p.is_file()]
+        if missing:
+            raise PdkNotFound(
+                "[OSDI_MISSING] required compiled device models are absent:\n  "
+                + "\n  ".join(missing)
+                + "\nBuild them with sim/tools/build-osdi.sh (see sim/README.md)."
+            )
+
+    def input_hashes(self) -> dict[str, str]:
+        """SHA-256 of every model library, each file it includes (all
+        sections), and each OSDI object the decks load."""
+        pending = [self.lib_for(f) for f in ("mos", *self.model_libs_rel)]
+        out: dict[str, str] = {}
+        while pending:
+            path = pending.pop()
+            key = path.relative_to(self.path.parent).as_posix()
+            if key in out:
+                continue
+            data = path.read_bytes()
+            out[key] = hashlib.sha256(data).hexdigest()
+            for target in _INCLUDE_RE.findall(data.decode("utf-8", errors="replace")):
+                pending.append(Path(os.path.normpath(path.parent / target)))
+        for path in self.osdi_files:
+            out[f"osdi/{path.name}"] = hashlib.sha256(path.read_bytes()).hexdigest()
+        return dict(sorted(out.items()))
 
     @property
     def model_lib(self) -> Path:
@@ -129,7 +179,9 @@ class Pdk:
 
     @property
     def version(self) -> str:
-        """Best-effort install revision, if the PDK records one in SOURCES."""
+        """The proven revision, else whatever SOURCES records."""
+        if self.revision:
+            return self.revision
         sources = self.path / "SOURCES"
         if sources.is_file():
             text = sources.read_text().strip()
@@ -144,6 +196,7 @@ class Pdk:
             "variant": self.variant,
             "version": self.version,
             "discovered_via": self.source,
+            **({"input_sha256": self.input_hashes()} if self.osdi_names else {}),
         }
 
 
@@ -184,9 +237,69 @@ def _is_valid_variant_dir(path: Path, model_lib_rel: str) -> bool:
     return (path / model_lib_rel).is_file()
 
 
+_INCLUDE_RE = re.compile(r'^[ \t]*\.inc(?:lude)?[ \t]+"?([^"\s]+)', re.IGNORECASE | re.MULTILINE)
+
+
+def installed_revision(variant_dir: Path) -> str:
+    """The revision an install proves about itself: ``.pdk-revision``, else
+    its git checkout's HEAD, else the fleet PDK store marker. Raises
+    :class:`PdkNotFound` when none of them exists."""
+    root = variant_dir.parent
+    stamp = root / ".pdk-revision"
+    if stamp.is_file():
+        return stamp.read_text().strip()
+    if (root / ".git").exists():
+        proc = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"],
+                              capture_output=True, text=True, check=False)
+        if proc.returncode == 0:
+            return proc.stdout.strip()
+    marker = variant_dir / ".pdk-store.json"
+    try:
+        data = json.loads(marker.read_text())
+        if data["name"] == variant_dir.name:
+            return str(data["version"]).strip()
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    raise PdkNotFound(
+        f"[PDK_REVISION_UNKNOWN] {root} has no .pdk-revision, no git checkout and "
+        f"no {variant_dir.name}/.pdk-store.json; cannot prove its revision."
+    )
+
+
 def find_pdk(sim_dir: Path | None = None) -> Pdk:
-    """Locate a PDK install, or raise :class:`PdkNotFound` / :class:`PdkConfigError`."""
+    """Locate a PDK install and apply sim/pdk.json's pin, or raise
+    :class:`PdkNotFound` / :class:`PdkConfigError`. OSDI presence is checked
+    separately (:meth:`Pdk.check_osdi`) because building them needs the PDK."""
     sim_dir = sim_dir or SIM_DIR
+    config = _load_config(sim_dir)
+    pdk = _search(sim_dir, config)
+
+    sibling = config.get("requires_sibling")
+    if sibling and not (pdk.path.parent / sibling / "libs.tech" / "ngspice" / "models").is_dir():
+        raise PdkNotFound(
+            f"[SIBLING_MISSING] {pdk.path.parent / sibling} is absent; {pdk.variant} "
+            "shares its models and needs a combined IHP-Open-PDK install."
+        )
+    revision = config.get("revision")
+    if revision:
+        found = installed_revision(pdk.path)
+        if found != revision:
+            raise PdkNotFound(
+                f"[PDK_REVISION_MISMATCH] {pdk.path} is at {found}, "
+                f"{CONFIG_FILENAME} pins {revision}."
+            )
+    name = pdk.name.upper()
+    osdi_dir = os.environ.get(f"{name}_OSDI_DIR") or sim_dir / config.get("osdi_dir", "build/osdi")
+    return dataclasses.replace(
+        pdk,
+        model_libs_rel=dict(config.get("model_libs") or {}),
+        revision=revision,
+        osdi_names=tuple(config.get("osdi") or ()),
+        osdi_dir=_expand(str(osdi_dir)),
+    )
+
+
+def _search(sim_dir: Path, config: dict) -> Pdk:
     config = _load_config(sim_dir)
 
     name = _require_config(config, "name", sim_dir)
@@ -224,7 +337,11 @@ def find_pdk(sim_dir: Path | None = None) -> Pdk:
                 model_lib_rel=model_lib_rel, design_include_rel=design_include_rel,
             )
 
-    roots = list(config.get("search_roots") or ()) + list(BUILTIN_SEARCH_ROOTS)
+    # Relative configured roots are relative to sim/, not the caller's cwd.
+    roots = [
+        r if r.startswith(("/", "~", "$")) else str(sim_dir / r)
+        for r in config.get("search_roots") or ()
+    ] + list(BUILTIN_SEARCH_ROOTS)
     for root in roots:
         path = _expand(root) / variant
         tried.append(str(path))
@@ -239,3 +356,20 @@ def find_pdk(sim_dir: Path | None = None) -> Pdk:
         % (name, variant, "\n  ".join(tried), INSTALL_HINT)
     )
 
+
+
+def main() -> int:
+    """Print the shell exports sim/env.sh evaluates."""
+    try:
+        pdk = find_pdk()
+    except (PdkNotFound, PdkConfigError) as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+    for key, value in (("PDK_ROOT", pdk.path.parent), ("PDK", pdk.variant),
+                       (f"{pdk.name.upper()}_OSDI_DIR", pdk.osdi_dir)):
+        print(f"export {key}={shlex.quote(str(value))}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

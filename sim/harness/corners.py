@@ -51,7 +51,12 @@ DEFAULT_NOMINAL_SUPPLY_V: float = 1.2  # draft target, README.md
 #: generated deck (see runner.compose_deck). The generic core sweeps only
 #: "mos" by default; a block adds families (and per-corner sections for them)
 #: as it needs them.
-FAMILIES: tuple[str, ...] = ("mos",)
+#:
+#: "cap" MUST stay first. In an IHP git checkout the MOS and resistor corner
+#: files are symlinks into ihp-sg13g2, and once ngspice has read one it
+#: searches that directory for later relative includes -- so a later
+#: cornerCAP.lib silently gets the sibling's five-metal cap_cmomi.lib.
+FAMILIES: tuple[str, ...] = ("cap", "mos", "res")
 
 
 @dataclass(frozen=True)
@@ -64,15 +69,16 @@ class Corner:
     description: str = ""
 
 
-#: The classic five MOS corners. Section names match FAMILIES = ("mos",).
+#: The classic five MOS corners, with resistors and capacitors held typical.
+#: Section names match FAMILIES = ("cap", "mos", "res").
 #: IHP's cornerMOSlv.lib and cornerMOShv.lib call these sections mos_tt,
 #: mos_ff, mos_ss, mos_fs and mos_sf, so the tuples below use those names.
 CORNERS: dict[str, Corner] = {
-    "tt": Corner("tt", ("mos_tt",), "typical NMOS / typical PMOS"),
-    "ff": Corner("ff", ("mos_ff",), "fast NMOS / fast PMOS"),
-    "ss": Corner("ss", ("mos_ss",), "slow NMOS / slow PMOS"),
-    "fs": Corner("fs", ("mos_fs",), "fast NMOS / slow PMOS"),
-    "sf": Corner("sf", ("mos_sf",), "slow NMOS / fast PMOS"),
+    "tt": Corner("tt", ("cap_typ", "mos_tt", "res_typ"), "typical NMOS / typical PMOS"),
+    "ff": Corner("ff", ("cap_typ", "mos_ff", "res_typ"), "fast NMOS / fast PMOS"),
+    "ss": Corner("ss", ("cap_typ", "mos_ss", "res_typ"), "slow NMOS / slow PMOS"),
+    "fs": Corner("fs", ("cap_typ", "mos_fs", "res_typ"), "fast NMOS / slow PMOS"),
+    "sf": Corner("sf", ("cap_typ", "mos_sf", "res_typ"), "slow NMOS / fast PMOS"),
 }
 
 CORNER_SETS: dict[str, tuple[str, ...]] = {

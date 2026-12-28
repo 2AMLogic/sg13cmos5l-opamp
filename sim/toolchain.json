@@ -1,0 +1,5 @@
+{
+  "_comment": "Tool floors, checked before any simulation. ngspice 46: openvaf-r v24 emits OSDI v0.4, which ngspice 42 rejects and ngspice 46 loads (2AMLogic/sg13cmos5l-bandgap sim/ENV-DECISION.md). The PDK revision is pinned in pdk.json, not here.",
+  "ngspice_min_major": 46,
+  "python_min": "3.10"
+}

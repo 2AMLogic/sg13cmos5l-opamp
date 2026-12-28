@@ -111,7 +111,9 @@ def cmd_list(args: argparse.Namespace) -> int:
 
 def _resolve_pdk() -> Pdk | None:
     try:
-        return find_pdk(SIM_DIR)
+        pdk = find_pdk(SIM_DIR)
+        pdk.check_osdi()
+        return pdk
     except (PdkNotFound, PdkConfigError) as exc:
         print(str(exc), file=sys.stderr)
         return None

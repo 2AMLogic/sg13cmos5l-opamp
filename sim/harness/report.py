@@ -1033,6 +1033,8 @@ def render_markdown(record: dict) -> str:
         f"- ngspice: {env['ngspice']}",
         (f"- PDK: {env['pdk'].get('name')} {env['pdk'].get('variant')} "
          f"({env['pdk'].get('version')}, via {env['pdk'].get('discovered_via')})"),
+        *(f"- Model input sha256: `{digest}` {name}"
+          for name, digest in env["pdk"].get("input_sha256", {}).items()),
         f"- Python: {env['python']} on {env['platform']}",
         f"- git: {env['git'].get('short')} on {env['git'].get('branch')}"
         + (" (dirty)" if env["git"].get("dirty") else ""),

@@ -97,6 +97,12 @@ stderr and exits 1. A recorded run still writes its error record first.
   symlink resolution) against the cwd at discovery time, so a relative root
   such as `PDK_ROOT=../pdks` keeps working when ngspice runs in its own
   workdir. The `.include`/`.lib` lines in the deck are always absolute.
+  Optional pin and model keys: `revision` (install refused unless provably
+  equal), `requires_sibling`, `model_libs` (`res` / `cap` library per corner
+  family), `osdi` + `osdi_dir` (required compiled models, loaded by
+  `pre_osdi`). Relative `search_roots` are relative to `sim/`.
+- `fleet.py` — with a remote `KLT_SIM_BACKEND`, multi-point grids run through
+  `klt sim` (see `sim/README.md`).
 - `sim/pdk.local.json` — optional, git-ignored, same shape, overrides
   `pdk.json` per-machine.
 - `sim/toolchain.json` — optional. `{"pdk_version": "...",

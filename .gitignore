@@ -106,3 +106,11 @@ sim/pdk.local.json
 
 # Repo Skills Codex-side machine-local install metadata (never committed)
 .agents/skills/repo/.install-local.json
+
+# Simulation scratch, cold-start PDK/tool/OSDI trees (sim/README.md)
+sim/build/
+sim/*/_build/
+sim/*/_selftest/
+# Committed evidence logs, despite *.log above
+!sim/*/corners/*/*.log
+sim/pdk.local.json

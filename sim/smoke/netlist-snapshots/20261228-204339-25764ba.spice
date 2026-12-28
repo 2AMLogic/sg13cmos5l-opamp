@@ -1,0 +1,21 @@
+* Frozen netlist snapshot for record 20261228-204339-25764ba
+* sha256     : 77169c0581ad4adb4624733e29639d64049935e5cb71891b4bc4e327ec967e45
+* This is a verbatim copy taken at record time. Do not edit.
+* PDK bring-up smoke bench (issue #2): one LV NMOS, one LV PMOS, one rppd
+* resistor and one MoM capacitor at a DC operating point. The harness owns
+* models, temperature, analysis and measurement.
+* Each MOS is diode-connected and biased through its own supply, so each
+* supply current is that transistor's drain current.
+Vn vn 0 dc {vdd_val}
+Rn vn dn 20k
+XMN dn dn 0 0 sg13_lv_nmos w=2u l=0.5u ng=1 m=1
+
+Vp vp 0 dc {vdd_val}
+XMP dp dp vp vp sg13_lv_pmos w=4u l=0.5u ng=1 m=1
+Rp dp 0 20k
+
+* PDK resistor straight across its own supply; MoM capacitor on its midpoint.
+Vr vr 0 dc {vdd_val}
+XR1 vr mid 0 rppd w=1u l=10u m=1 b=0
+XR2 mid 0 0 rppd w=1u l=10u m=1 b=0
+XC1 mid 0 cap_cmomi w=5u l=5u
