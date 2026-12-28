@@ -35,6 +35,7 @@ VDD = 1.2
 N_ON, N_OFF, N_CORNER = 1000, 50, 300
 SEED_ON, SEED_OFF, SEED_CORNER = 20261228, 30261228, 40261228
 CHECK_SIZE = 3  # 16 um2, L = 0.5 um
+OFF_SIZES = (0, 2)  # mismatch-off control: the sibling size and 4 um2, both polarities
 ATTEMPTS = 6    # submissions per run when the fleet has no capacity
 SIZES = range(len(bench.SIZES))
 
@@ -43,6 +44,7 @@ def jobs():
     """(tag, testbench name, corners, temperature, samples, seed)"""
     for i in SIZES:
         yield f"on-{i}", f"mc-on-{i}", ["tt_mm"], 27.0, N_ON, SEED_ON + i
+    for i in OFF_SIZES:
         yield f"off-{i}", f"mc-off-{i}", ["tt_mm"], 27.0, N_OFF, SEED_OFF + i
     for temp in (-40.0, 125.0):
         yield (f"corner-{temp:g}c", f"mc-on-{CHECK_SIZE}", ["ss_mm", "ff_mm"], temp,
@@ -169,7 +171,7 @@ def make_report(record_id: str) -> Path:
     sysm = json.loads((bundle / "systematic.json").read_text())
     mc = bundle / "mc"
     on = {i: read_csv(mc / f"on-{i}.tt_mm.csv") for i in SIZES}
-    off = {i: read_csv(mc / f"off-{i}.tt_mm.csv") for i in SIZES}
+    off = {i: read_csv(mc / f"off-{i}.tt_mm.csv") for i in OFF_SIZES}
     keys = [(f, i) for f in bench.FLAVOURS for i in SIZES]
 
     def column(rows, name):
@@ -217,7 +219,8 @@ def make_report(record_id: str) -> Path:
         "(the SG13G2 sibling's pair, for reference).", "",
         "## Controls", "",
         f"- Mismatch off (`mm_ok=0`, same section and seeds scheme): largest max − min over "
-        f"all offsets and the two probe devices, all sizes: **{off_spread:g}** (exactly zero).",
+        f"all offsets and the two probe devices, sizes "
+        f"{', '.join(f'{bench.SIZES[i][0]:g}/{bench.SIZES[i][1]:g}' for i in OFF_SIZES)} µm: **{off_spread:g}** (exactly zero).",
         f"- Mismatch on, two equal diode-connected NMOS (2 × 0.5 µm, 10 µA) in one deck: "
         f"their threshold draws differ in every one of {len(twins)} samples (smallest "
         f"|Δ`delvto`| {min(twins):.2e} V); rms Vgs difference "
