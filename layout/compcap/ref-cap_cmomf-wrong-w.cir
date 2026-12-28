@@ -1,0 +1,4 @@
+* schematic-side reference: the PCell parameters that were drawn
+.SUBCKT ref_bad PLUS MINUS
+X1 PLUS MINUS cap_cmomf W=20U L=27.9U MMIN=1 MMAX=4 
+.ENDS ref_bad

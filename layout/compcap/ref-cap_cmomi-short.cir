@@ -1,0 +1,4 @@
+* negative control: both plates on one net
+.SUBCKT ref_short PLUS MINUS
+X1 PLUS PLUS cap_cmomi W=30.5U L=30.5U MMIN=1 MMAX=4 FEED=double
+.ENDS ref_short

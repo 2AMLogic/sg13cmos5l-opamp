@@ -1,0 +1,392 @@
+{
+  "schema_version": 3,
+  "engine": "klayout",
+  "layout": {
+    "path": "layout/compcap/cap_cmomf.gds",
+    "scope": "repo"
+  },
+  "reference": {
+    "path": "layout/compcap/ref-cap_cmomf-wrong-w.cir",
+    "scope": "repo"
+  },
+  "top": "cap_cmomf$1",
+  "reference_top": "REF_BAD",
+  "parameter_tolerance": null,
+  "options": {
+    "combine_devices": false,
+    "combine_devices_per_circuit": null,
+    "combine_devices_max_attempts": 25,
+    "flatten_layout": false,
+    "flatten_reference": false,
+    "netgen_setup": null,
+    "parameter_tolerance": null,
+    "compare_parameters": null,
+    "power_connectivity": null,
+    "anchor_top_level_pins": null,
+    "strict_top_level_pin_count": false,
+    "compare_mos_flavour": false,
+    "ignore_mos_bulk": false,
+    "supply_nets": [
+      "GND",
+      "VCC",
+      "VDD",
+      "VGND",
+      "VPWR",
+      "VSS"
+    ],
+    "finfet_bulk": null,
+    "normalize_stacks": false
+  },
+  "hints_applied": null,
+  "constant_nets_applied": null,
+  "status": "mismatch",
+  "power_connectivity": {
+    "status": "unchecked",
+    "reason": "reference.form is 'plain-element', whose reference netlist carries its own power/ground pins and nets -- they take part in the ordinary compare, so this check (which exists to cover the signal-only 'gate-level-verilog' form) does not apply",
+    "power_pins": [],
+    "power_pins_derivation": null,
+    "instance_count": 0,
+    "expected_nets": null,
+    "unchecked_expected_pins": [],
+    "excluded_pins": [],
+    "well_pin_method": null,
+    "substrate_pin_method": null,
+    "findings": [],
+    "finding_count": 0
+  },
+  "body_verification": {
+    "status": "unchecked",
+    "reason": "no MOS device was eligible for the body check: the layout's top circuit extracted no 'nfet' or 'pfet' device, under either the deck's generic class names or their compare_mos_flavour-suffixed variants (e.g. 'nfet__<flavour>'), so there was no body terminal to inspect and this run verified nothing about the device bodies",
+    "device_classes": [],
+    "device_count": 0,
+    "inspected_count": 0,
+    "findings": [],
+    "finding_count": 0
+  },
+  "top_level_pin_anchoring": {
+    "enabled": false,
+    "anchored_pin_count": 0
+  },
+  "device_parameter_coverage": [],
+  "mismatches_omitted": false,
+  "mismatch_count": 9,
+  "error_count": 1,
+  "category_counts": {
+    "device.property": 1,
+    "device.unmatched": 2,
+    "net.unmatched": 4,
+    "topology": 2
+  },
+  "category_error_counts": {
+    "device.property": 1
+  },
+  "counts": {
+    "nets": {
+      "layout": 2,
+      "reference": 2,
+      "matched": 0
+    },
+    "devices": {
+      "layout": 1,
+      "reference": 1,
+      "matched": 0
+    },
+    "pins": {
+      "layout": 2,
+      "reference": 2,
+      "matched": 4
+    }
+  },
+  "pin_set_difference": {
+    "deck_synthesized_layout_pins": [],
+    "layout_only_pins": [],
+    "layout_only_pins_count": 0,
+    "layout_only_pins_truncated": false,
+    "reference_only_pins": [],
+    "reference_only_pins_count": 0,
+    "reference_only_pins_truncated": false
+  },
+  "ignored_layers": [
+    {
+      "layer": 160,
+      "datatype": 0,
+      "shapes": 1
+    }
+  ],
+  "warnings": [],
+  "device_classes": [
+    "nfet",
+    "pfet",
+    "cap_cmomi",
+    "cap_cmomf",
+    "resistor",
+    "inductor",
+    "inductor3"
+  ],
+  "environment": {
+    "engine": "klayout",
+    "engine_version": "0.30.14",
+    "netgen_binary": null,
+    "layout_sha256": "0a1317022a8f7a30ffa4f5b7ead46d4a88b64d1a79d0779109f4f1fb89be929f",
+    "reference_sha256": "d49aaa71eac21dc98e4d80bf27750834208aade56b30e36a3ac411fad5f70cc4",
+    "reference_netlist_closure": [
+      {
+        "path": "layout/compcap/ref-cap_cmomf-wrong-w.cir",
+        "scope": "repo",
+        "sha256": "d49aaa71eac21dc98e4d80bf27750834208aade56b30e36a3ac411fad5f70cc4"
+      }
+    ],
+    "extracted_netlist": null
+  },
+  "provenance": {
+    "klt_version": "0.10.15.dev615+ga14b44f11295",
+    "klt_git_commit": "a14b44f112950352b0c3ee8b27615917e21b952c",
+    "klt_reinstall_spec": "klayout-tools @ git+https://github.com/2AMLogic/klayout-tools@a14b44f112950352b0c3ee8b27615917e21b952c",
+    "klayout_version": "0.30.14",
+    "pdk": null,
+    "deck": {
+      "name": "sg13cmos5l",
+      "content_hash": "sha256:418c3ca27bfa5003ac09f169eeb794e4f6cc6941770d625ed7aa8b6c8a0ef86a",
+      "released": false
+    },
+    "input": {
+      "content_hash": "sha256:0a1317022a8f7a30ffa4f5b7ead46d4a88b64d1a79d0779109f4f1fb89be929f",
+      "role": "layout"
+    },
+    "klayout_version_mismatch": false
+  },
+  "mismatches": [
+    {
+      "category": "device.property",
+      "severity": "error",
+      "description": "matched device parameter 'w_um' differs",
+      "side": "both",
+      "net": null,
+      "device": {
+        "layout": "\\$1",
+        "reference": "1",
+        "class": "cap_cmomf"
+      },
+      "property": {
+        "name": "w_um",
+        "layout": 27.900000000000002,
+        "reference": 20.0
+      },
+      "details": null,
+      "circuit": null,
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "device.unmatched",
+      "severity": "warning",
+      "description": "device has no counterpart on the other side, but the circuit is too small for the comparer to pair it structurally -- the root cause is the parameter difference reported as 'device.property' on this same device pair (see docs/cli/lvs.md, \"Negative controls\")",
+      "side": "layout",
+      "net": null,
+      "device": {
+        "layout": "\\$1",
+        "reference": null,
+        "class": "cap_cmomf"
+      },
+      "property": null,
+      "details": null,
+      "circuit": null,
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "device.unmatched",
+      "severity": "warning",
+      "description": "device has no counterpart on the other side, but the circuit is too small for the comparer to pair it structurally -- the root cause is the parameter difference reported as 'device.property' on this same device pair (see docs/cli/lvs.md, \"Negative controls\")",
+      "side": "reference",
+      "net": null,
+      "device": {
+        "layout": null,
+        "reference": "1",
+        "class": "cap_cmomf"
+      },
+      "property": null,
+      "details": null,
+      "circuit": null,
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "net.unmatched",
+      "severity": "warning",
+      "description": "net has no counterpart on the other side, but only because the one device pair reported as 'device.property' failed to pair -- no other device or subcircuit touches this net, so it is collateral, not an independent connectivity defect",
+      "side": "layout",
+      "net": {
+        "layout": "MINUS",
+        "layout_id": 1,
+        "layout_structural_id": "$1.b",
+        "layout_circuit": "cap_cmomf$1",
+        "layout_anchor": {
+          "cell": "cap_cmomf$1",
+          "layer": 8,
+          "datatype": 0,
+          "bbox_um": {
+            "left": 0.44,
+            "bottom": 27.69,
+            "right": 27.9,
+            "top": 27.9
+          }
+        },
+        "reference": null,
+        "reference_id": null,
+        "reference_structural_id": null,
+        "reference_circuit": null,
+        "reference_anchor": null
+      },
+      "device": null,
+      "property": null,
+      "details": null,
+      "circuit": null,
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "net.unmatched",
+      "severity": "warning",
+      "description": "net has no counterpart on the other side, but only because the one device pair reported as 'device.property' failed to pair -- no other device or subcircuit touches this net, so it is collateral, not an independent connectivity defect",
+      "side": "layout",
+      "net": {
+        "layout": "PLUS",
+        "layout_id": 0,
+        "layout_structural_id": "$1.a",
+        "layout_circuit": "cap_cmomf$1",
+        "layout_anchor": {
+          "cell": "cap_cmomf$1",
+          "layer": 8,
+          "datatype": 0,
+          "bbox_um": {
+            "left": 0.0,
+            "bottom": 0.0,
+            "right": 0.26,
+            "top": 27.9
+          }
+        },
+        "reference": null,
+        "reference_id": null,
+        "reference_structural_id": null,
+        "reference_circuit": null,
+        "reference_anchor": null
+      },
+      "device": null,
+      "property": null,
+      "details": null,
+      "circuit": null,
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "net.unmatched",
+      "severity": "warning",
+      "description": "net has no counterpart on the other side, but only because the one device pair reported as 'device.property' failed to pair -- no other device or subcircuit touches this net, so it is collateral, not an independent connectivity defect",
+      "side": "reference",
+      "net": {
+        "layout": null,
+        "layout_id": null,
+        "layout_structural_id": null,
+        "layout_circuit": null,
+        "layout_anchor": null,
+        "reference": "MINUS",
+        "reference_id": 1,
+        "reference_structural_id": "1.b",
+        "reference_circuit": "REF_BAD",
+        "reference_anchor": null
+      },
+      "device": null,
+      "property": null,
+      "details": null,
+      "circuit": null,
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "net.unmatched",
+      "severity": "warning",
+      "description": "net has no counterpart on the other side, but only because the one device pair reported as 'device.property' failed to pair -- no other device or subcircuit touches this net, so it is collateral, not an independent connectivity defect",
+      "side": "reference",
+      "net": {
+        "layout": null,
+        "layout_id": null,
+        "layout_structural_id": null,
+        "layout_circuit": null,
+        "layout_anchor": null,
+        "reference": "PLUS",
+        "reference_id": 0,
+        "reference_structural_id": "1.a",
+        "reference_circuit": "REF_BAD",
+        "reference_anchor": null
+      },
+      "device": null,
+      "property": null,
+      "details": null,
+      "circuit": null,
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "topology",
+      "severity": "warning",
+      "description": "device class has no counterpart on the other side, but no devices of this class were extracted either -- not a real topology mismatch: 'nfet'",
+      "side": "layout",
+      "net": null,
+      "device": {
+        "layout": null,
+        "reference": null,
+        "class": "nfet"
+      },
+      "property": null,
+      "details": null,
+      "circuit": null,
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "topology",
+      "severity": "warning",
+      "description": "device class has no counterpart on the other side, but no devices of this class were extracted either -- not a real topology mismatch: 'pfet'",
+      "side": "layout",
+      "net": null,
+      "device": {
+        "layout": null,
+        "reference": null,
+        "class": "pfet"
+      },
+      "property": null,
+      "details": null,
+      "circuit": null,
+      "instance": null,
+      "subcircuit": null
+    }
+  ],
+  "net_correspondence": [],
+  "device_correspondence": [],
+  "timing": {
+    "stages": {
+      "extract_layout": 0.047,
+      "reference_preparation": 0.005,
+      "netlist_preparation": 0.0,
+      "compare": 0.004
+    },
+    "total_seconds": 0.122,
+    "unattributed_seconds": 0.066,
+    "extract_layout": {
+      "stages": {
+        "read_layout": 0.003,
+        "l2n_extract_netlist": 0.015,
+        "region_preparation": 0.026,
+        "netlist_postprocess": 0.001,
+        "device_extraction": 0.0,
+        "diagnostics": 0.0,
+        "unsupported_devices": 0.0,
+        "unmodeled_marker_diagnostic": 0.0,
+        "extract_layout": 0.002
+      },
+      "total_seconds": 0.047,
+      "unattributed_seconds": 0.0
+    }
+  }
+}
