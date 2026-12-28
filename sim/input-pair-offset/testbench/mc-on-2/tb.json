@@ -1,0 +1,39 @@
+{
+ "name": "mc-on-2",
+ "netlist": "mc-on-2.spice",
+ "description": "Input pair with mirror load: offset, capacitance and noise by size.",
+ "claim": "Characterisation of device sizes; no spec row is graded.",
+ "nominal_supply_v": 1.2,
+ "supply_tolerance": 0,
+ "temperatures_c": [
+  27
+ ],
+ "corners": [
+  "tt"
+ ],
+ "analyses": [
+  "op"
+ ],
+ "measure": {
+  "vos_n2b": "v(g1_n2b)-v(g2_n2b)",
+  "res_n2b": "v(out_n2b)-v(d1_n2b)",
+  "vos_n2p": "v(g1_n2p)-v(g2_n2p)",
+  "res_n2p": "v(out_n2p)-v(d1_n2p)",
+  "vos_n2l": "v(g1_n2l)-v(g2_n2l)",
+  "res_n2l": "v(out_n2l)-v(d1_n2l)",
+  "vos_p2b": "v(g1_p2b)-v(g2_p2b)",
+  "res_p2b": "v(out_p2b)-v(d1_p2b)",
+  "vos_p2p": "v(g1_p2p)-v(g2_p2p)",
+  "res_p2p": "v(out_p2p)-v(d1_p2p)",
+  "vos_p2l": "v(g1_p2l)-v(g2_p2l)",
+  "res_p2l": "v(out_p2l)-v(d1_p2l)",
+  "delvto_t1": "@n.xt1.nsg13_lv_nmos[delvto]",
+  "vgs_t1": "v(t1)",
+  "delvto_t2": "@n.xt2.nsg13_lv_nmos[delvto]",
+  "vgs_t2": "v(t2)"
+ },
+ "evidence": {
+  "record_kind": "characterization",
+  "data_provenance": "ngspice, pinned SG13CMOS5L models, schematic"
+ }
+}

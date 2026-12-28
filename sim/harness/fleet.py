@@ -65,6 +65,62 @@ def build_request(tb, pdk, points, netlist: Path) -> dict:
     }
 
 
+def parse_mc_envelope(envelope: dict, names, n: int) -> dict[str, list[dict]]:
+    """``{corner name: [measurements of sample 0, 1, ...]}``. A Monte Carlo
+    population is all or nothing: a sample that failed, is missing or lacks a
+    measurement raises, so no statistic is taken over survivors."""
+    samples: dict[str, dict[int, dict]] = {}
+    for corner in envelope.get("corners") or []:
+        values = {m["name"]: float(m["value"]) for m in corner.get("measurements") or []
+                  if m.get("value") is not None}
+        index = (corner.get("monte_carlo") or {}).get("sample_index")
+        if corner.get("status") != "pass" or index is None or set(names) - set(values):
+            raise RuntimeError(f"Monte Carlo sample {corner.get('corner_id')}: status "
+                               f"{corner.get('status')!r}, {json.dumps(corner.get('diagnostics'))[:300]}")
+        samples.setdefault(corner["process"], {})[index] = values
+    if not samples or any(sorted(v) != list(range(n)) for v in samples.values()):
+        error = (envelope.get("error") or {}).get("message", "")
+        raise RuntimeError(f"Monte Carlo: expected {n} samples per corner. {error}")
+    return {name: [v[i] for i in range(n)] for name, v in samples.items()}
+
+
+def run_mc(tb, pdk, points, n: int, seed: int, workdir: Path, log_dir: Path, tag: str,
+           backend: str | None = None):
+    """``n`` seeded mismatch samples at each of ``points`` (which share one
+    temperature and supply). Writes ``<tag>.spice`` / ``.request.json`` /
+    ``.envelope.json`` to ``log_dir``; the envelope is kept without its
+    per-sample rows (the caller stores the values compactly). Returns
+    ``(samples, envelope header)``."""
+    workdir, log_dir = absolute_path(workdir), absolute_path(log_dir)
+    workdir.mkdir(parents=True, exist_ok=True)
+    log_dir.mkdir(parents=True, exist_ok=True)
+    netlist = log_dir / f"{tag}.spice"
+    netlist.write_text(_netlist(tb, pdk, points[0], None))
+    body = build_request(tb, pdk, points, netlist)
+    body["monte_carlo"] = {"n": n, "seed": seed, "vary": "mismatch"}
+    request = log_dir / f"{tag}.request.json"
+    request.write_text(json.dumps(body, indent=2) + "\n")
+    envelope = _submit(pdk, request, workdir, tag,
+                       ["--backend", backend] if backend else [])
+    header = {k: v for k, v in envelope.items() if k not in ("corners", "measurements")}
+    (log_dir / f"{tag}.envelope.json").write_text(json.dumps(header, indent=1) + "\n")
+    return parse_mc_envelope(envelope, list(tb.measure), n), header
+
+
+def _submit(pdk, request: Path, workdir: Path, tag: str, extra=()) -> dict:
+    proc = subprocess.run(
+        ["klt", "sim", "--format", "json",
+         *([] if "local" in extra else ["--wait-for-capacity", str(CAPACITY_WAIT_S)]),
+         *extra, "-o", str(workdir / tag), str(request)],
+        capture_output=True, text=True, check=False, cwd=workdir,
+        env={**os.environ, "PDK_ROOT": str(pdk.path.parent), "PDK": pdk.variant},
+    )
+    try:
+        return json.loads(proc.stdout)
+    except ValueError:
+        return {"error": {"message": f"klt sim exit {proc.returncode}: {proc.stderr[-600:]}"}}
+
+
 def parse_envelope(envelope: dict, points, names) -> list[tuple[str, dict, str]]:
     """``(status, measurements, message)`` per point, matched by corner name."""
     by_process = {c.get("process"): c for c in envelope.get("corners") or []}
@@ -105,17 +161,8 @@ def run_grid(tb, pdk, points, workdir: Path, log_dir: Path | None = None,
         request = log_dir / f"{tag}.request.json"
         request.write_text(json.dumps(build_request(tb, pdk, group, netlist), indent=2) + "\n")
         envelope_path = log_dir / f"{tag}.envelope.json"
-        proc = subprocess.run(
-            ["klt", "sim", "--format", "json", "--wait-for-capacity", str(CAPACITY_WAIT_S),
-             "-o", str(workdir / tag), str(request)],
-            capture_output=True, text=True, check=False, cwd=workdir,
-            env={**os.environ, "PDK_ROOT": str(pdk.path.parent), "PDK": pdk.variant},
-        )
-        envelope_path.write_text(proc.stdout)
-        try:
-            envelope = json.loads(proc.stdout)
-        except ValueError:
-            envelope = {"error": {"message": f"klt sim exit {proc.returncode}: {proc.stderr[-600:]}"}}
+        envelope = _submit(pdk, request, workdir, tag)
+        envelope_path.write_text(json.dumps(envelope, indent=2) + "\n")
         for point, (status, values, message) in zip(
                 group, parse_envelope(envelope, group, list(tb.measure))):
             results[point.index] = PointResult(
