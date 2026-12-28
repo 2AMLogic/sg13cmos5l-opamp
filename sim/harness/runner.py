@@ -31,7 +31,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from collections.abc import Callable
 
-from .corners import PvtPoint, check_unique_artifact_ids
+from .corners import FAMILIES, PvtPoint, check_unique_artifact_ids
 from .pdk import Pdk
 from .testbench import (
     _reserved_param_message,
@@ -143,8 +143,8 @@ def compose_deck(
     lines += ["", f"* ---- {pdk.name} models -----------------------------------------------"]
     if pdk.design_include is not None:
         lines.append(f'.include "{absolute_path(pdk.design_include)}"')
-    for section in point.corner.sections:
-        lines.append(f'.lib "{absolute_path(pdk.model_lib)}" {section}')
+    for family, section in zip(FAMILIES, point.corner.sections):
+        lines.append(f'.lib "{absolute_path(pdk.lib_for(family))}" {section}')
 
     if extra_subckts is not None:
         lines += ["", *extra_subckts(pdk)]
@@ -168,6 +168,8 @@ def compose_deck(
     ]
     if num_threads:
         lines.append(f"set num_threads={num_threads}")
+    # pre_ commands run before the circuit is parsed.
+    lines += [f"  pre_osdi {absolute_path(path)}" for path in pdk.osdi_files]
     lines += [f"  {analysis}" for analysis in tb.analyses]
     for name, expr in tb.measure.items():
         lines.append(f"  let m_{name} = {expr}")
@@ -385,13 +387,26 @@ def run_grid(
     num_threads: int = 0,
     extra_subckts: ExtraSubckts | None = None,
 ) -> list[PointResult]:
-    """Run every PVT point; results come back in grid order regardless of jobs."""
+    """Run every PVT point; results come back in grid order regardless of jobs.
+
+    A multi-point grid on a host that exports ``KLT_SIM_BACKEND`` (a shared
+    worker) goes through ``klt sim`` instead (see :mod:`harness.fleet`).
+    """
     # Refuse before any worker starts: points sharing an id would overwrite
     # each other's deck/log in the shared workdir and evidence directory.
     check_unique_artifact_ids(points)
     # Resolve once, up front, so every worker agrees on the same directories.
     workdir = absolute_path(workdir)
     log_dir = None if log_dir is None else absolute_path(log_dir)
+    backend = os.environ.get("KLT_SIM_BACKEND", "")
+    if len(points) > 1 and backend not in ("", "local"):
+        from . import fleet  # imports this module
+        results = fleet.run_grid(tb, pdk, points, workdir,
+                                 log_dir=log_dir, extra_subckts=extra_subckts)
+        for result in results:
+            if on_result is not None:
+                on_result(result)
+        return results
     results: list[PointResult | None] = [None] * len(points)
 
     def _one(index_point):

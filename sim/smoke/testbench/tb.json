@@ -1,0 +1,21 @@
+{
+  "name": "smoke",
+  "netlist": "smoke.spice",
+  "description": "PDK bring-up: MOS, resistor and MoM capacitor libraries and their OSDI models load and solve one operating point.",
+  "claim": "The pinned SG13CMOS5L models load and solve in ngspice. Not a circuit result and not graded against any spec row.",
+  "nominal_supply_v": 1.2,
+  "supply_tolerance": 0,
+  "temperatures_c": [27],
+  "corners": ["tt"],
+  "analyses": ["op"],
+  "measure": {
+    "id_nmos_a": "-i(vn)",
+    "id_pmos_a": "-i(vp)",
+    "i_res_a": "-i(vr)",
+    "v_cap_v": "v(mid)"
+  },
+  "checks": {
+    "id_nmos_a": {"min": 1e-6, "description": "the NMOS conducts"},
+    "id_pmos_a": {"min": 1e-6, "description": "the PMOS conducts"}
+  }
+}

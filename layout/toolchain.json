@@ -52,10 +52,19 @@
     "                         (klayout-tools' own pyproject.toml pins a",
     "                         floor of its own; recorded here so a drift",
     "                         in *this* repo's pin is visible next to",
-    "                         klt's)."
+    "                         klt's).",
+    "",
+    "Issue #2: first klt run in this repo. `klt drc --deck sg13cmos5l --backend local`",
+    "on layout/trivial-cell/trivial.gds at commit a14b44f112950352b0c3ee8b27615917e21b952c",
+    "(klt 0.10.15.dev615+ga14b44f11295, klayout 0.30.14): status in",
+    "layout/trivial-cell/drc-a14b44f11295.json. This supersedes the bootstrap-starter",
+    "paragraph above. klayout_package_min 0.30 matches the `klayout>=0.30` floor in",
+    "that commit's pyproject.toml. Only `drc` was exercised; extract / lvs were not."
   ],
-  "klt_install": "git+https://github.com/2AMLogic/klayout-tools@af4268097dde4c1abbd3bc862dd3fa95b6c5e952",
-  "klt_required_commands": ["drc"],
-  "klt_last_verified_commit": null,
+  "klt_install": "git+https://github.com/2AMLogic/klayout-tools@a14b44f112950352b0c3ee8b27615917e21b952c",
+  "klt_required_commands": [
+    "drc"
+  ],
+  "klt_last_verified_commit": "a14b44f112950352b0c3ee8b27615917e21b952c",
   "klayout_package_min": "0.30"
 }

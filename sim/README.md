@@ -1,3 +1,55 @@
 # sim
 
-Testbenches and PVT corner results (ngspice). harness/ carries the generic sim-harness-core scaffold (see harness/README.md); testbenches and results are empty until there is something to simulate.
+Testbenches and PVT corner results (ngspice). `harness/` is the shared
+sim-harness core (see `harness/README.md`). All commands run from the repo root.
+
+## Cold start
+
+Needs: Linux x86_64, `git`, `curl`, `dpkg-deb`, Python >= 3.10 and ngspice >= 46
+(`toolchain.json`; ngspice 42 cannot load the compiled models).
+
+```bash
+sim/tools/fetch-pdk.sh    # pinned IHP-Open-PDK commit -> sim/build/IHP-Open-PDK
+sim/tools/build-osdi.sh   # checksum-pinned openvaf-r; all six models -> sim/build/osdi
+source sim/env.sh         # optional: exports PDK_ROOT, PDK, SG13CMOS5L_OSDI_DIR
+```
+
+Skip `fetch-pdk.sh` if an install at the pin already exists (`PDK_ROOT`,
+`~/share/pdk` and the fleet PDK store are found). An install is accepted only
+if its revision is provably `pdk.json`'s: `.pdk-revision`, git `HEAD`, or the
+store's `.pdk-store.json`. It needs both `ihp-sg13cmos5l/` and `ihp-sg13g2/`.
+`build-osdi.sh` never writes into the PDK. A `PDK_ROOT` or `PDK` already set for
+another process takes precedence and is refused; `unset` them.
+
+## Smoke and corner control
+
+```bash
+cd sim
+python3 -m harness.cli run smoke --corners tt \
+  --subset-reason "PDK smoke: one operating point, not a PVT claim"
+python3 -m harness.cli selftest smoke --corners tt,ss
+python3 -m unittest discover -s tests      # the refusals; needs no PDK or ngspice
+```
+
+`run` solves `smoke/testbench/` at typical, 27 °C, 1.2 V and writes
+`smoke/records/<id>.md`, with the executed deck and ngspice log in
+`smoke/corners/<id>/`. The record lists the PDK commit, the ngspice version and
+the SHA-256 of every model file and OSDI object. Records are append-only. Use
+`--no-write` to try things without recording.
+
+`selftest` runs the corners normally and again forced-typical, and passes only if
+the process difference appears in the first and vanishes in the second. It
+records nothing; its workspace is `smoke/_selftest/`.
+
+The harness exits before simulating on a wrong or unprovable PDK revision
+(`PDK_REVISION_MISMATCH`, `PDK_REVISION_UNKNOWN`), a missing sibling
+(`SIBLING_MISSING`), missing models (`OSDI_MISSING`) or an old ngspice.
+
+## Shared workers
+
+When `KLT_SIM_BACKEND` is set to a remote backend, a grid of more than one point
+goes through `klt sim` (`harness/fleet.py`) instead of looping ngspice. The job
+ships this host's model files and OSDI objects (`stage_model_inputs`). The
+request and envelope are kept as each point's deck and log, and the envelope's
+`environment.staged_model_inputs` hashes what was shipped. It also names the
+worker's ngspice version; a record's `ngspice` line is the submitting host's.

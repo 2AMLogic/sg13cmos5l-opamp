@@ -1,0 +1,17 @@
+{
+  "_comment": "PDK pin (issue #2). The same IHP-Open-PDK commit 2AMLogic/sg13cmos5l-bandgap pins. harness/pdk.py refuses any install whose revision it cannot prove equal to 'revision'.",
+  "name": "sg13cmos5l",
+  "default_variant": "ihp-sg13cmos5l",
+  "source": "https://github.com/IHP-GmbH/IHP-Open-PDK",
+  "branch": "dev",
+  "revision": "f7bca32694fe3d58be0cc7d9df4b9f5db7161a14",
+  "requires_sibling": "ihp-sg13g2",
+  "search_roots": ["build/IHP-Open-PDK"],
+  "model_lib": "libs.tech/ngspice/models/cornerMOSlv.lib",
+  "model_libs": {
+    "res": "libs.tech/ngspice/models/cornerRES.lib",
+    "cap": "libs.tech/ngspice/models/cornerCAP.lib"
+  },
+  "osdi_dir": "build/osdi",
+  "osdi": ["psp103", "psp103_nqs", "r3_cmc", "cap_cmomi", "cap_cmomf"]
+}
