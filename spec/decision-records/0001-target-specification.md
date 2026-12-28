@@ -54,7 +54,6 @@ stated them.
 | Noise ≤ 100 µVrms | A 0.5 Vpp sine (177 mVrms) then has about 65 dB signal-to-noise over 100 Hz–1 MHz |
 | Input range `VDD`/2 ± 0.1 V | The window assumed above. It contains every bench bias point |
 | Output 0.2 V to `VDD` − 0.2 V | The window assumed above; also the output window of the public 1.2 V gain test condition in §4 |
-| Current ≤ 120 µA | About 144 µW at 1.2 V; see §4 for parts |
 
 ## 4. Public part data
 
@@ -95,7 +94,11 @@ rejection.**
 applied as a 3σ statistic over temperature and corners. The stretch is
 TLV9041's 2.25 mV. The sibling's simulated 46.7 mV is not used.
 
-**Current 120 µA** is below LMV321's maximum and above TLV9001's and TLV9041's.
+**Current.** Pending a consumer power budget, we propose 120 µA (144 µW at
+1.2 V) as an engineering judgement between the TLV9001 maximum of 85 µA at
+5.5 V and the LMV321 maximum of 170 µA at 2.7 V. The 85 µA figure sets the
+stretch goal.
+
 **GBW and slew** are above LMV321, TLV9001 and TLV9041, as expected for a 2 pF
 load.
 
@@ -106,16 +109,15 @@ load.
 | GBW | ≥ 4.74 MHz | ≥ 5 MHz | The draft was the sibling's measured worst case. Now from §3 (tighter) |
 | Slew | ≥ 7.51 V/µs | ≥ 5 V/µs | Same. **This is looser than the draft**; §3 is the only support |
 | Noise | ≤ 108.9 µVrms | ≤ 100 µVrms | Same (tighter) |
-| Current | ≤ 119.7 µA | ≤ 120 µA | Same. 0.3 µA looser; the reference value is now stated |
+| Current | ≤ 119.7 µA | ≤ 120 µA | The draft copied the sibling's result. The proposed budget is 0.3 µA higher and includes the 10 µA reference. Its basis is the part comparison in §4 |
 | Offset | OPEN | ≤ 1 mV systematic; \|mean\| + 3σ ≤ 7 mV | §3, §4 |
 | Input range | OPEN | `VDD`/2 ± 0.1 V | §3 |
 | Output range | OPEN | 0.2 V to `VDD` − 0.2 V | §3 |
 | Area | OPEN | OPEN | No floorplan, capacitor or device size |
 | Capacitor sweep | "stated sweep" | ±20 % minimum | A floor until #3 sets the range |
 
-GBW, slew, noise and current are no longer taken from the sibling's results
-(`CLAUDE.md`: targets come before measurements). The sibling's history is the
-reason for literal limits with a separate design target: its
+GBW, slew and noise now follow from the assumed use in §3. The sibling's
+history is the reason for literal limits with a separate design target: its
 [DR-0009](https://github.com/2AMLogic/sg13g2-opamp/blob/66fbeebc1f424e7330f913ee222bc137a0458571/spec/decision-records/0009-literal-limits-design-margin-direction.md)
 records four bounds that fail by a rounding error. Its revisions are distinct:
 the [ratified table](https://github.com/2AMLogic/sg13g2-opamp/blob/66fbeebc1f424e7330f913ee222bc137a0458571/spec/target-spec.md)
@@ -133,7 +135,10 @@ The rail, device flavour, load and 60 / 50 / 50 dB figures are unchanged.
 - **#4 (topology)**: estimate against a required input range of `VDD`/2 ± 0.1 V
   (0.44 V at the low end) and output 0.2 V to `VDD` − 0.2 V; slew 5 V/µs, GBW
   5 MHz, noise 100 µVrms, 120 µA including a 10 µA reference; offset limits.
-  CMRR is graded in linear units at three common-mode points.
+  CMRR is graded in linear units at three common-mode points. Check whether the
+  chosen input pair steers fully in both directions with row 6's open-loop
+  drive. At `VDD` = 1.08 V the individual inputs reach 0.24 V and 0.84 V
+  while their common mode stays at 0.54 V.
 - **#5 (offset)**: the budget is 1 mV systematic and 7 mV for \|mean\| + 3σ,
   N ≥ 300. It still has to deliver the gate-area, capacitance and noise table.
 - **#6 (compensation)**: phase margin limit 60°, schematic design target 65°;

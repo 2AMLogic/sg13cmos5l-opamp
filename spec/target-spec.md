@@ -72,8 +72,8 @@ signoff. Source tags: **[use]** = derived from intended use in decision record
 | 9 | CMRR, DC, mismatch included, 3σ | ≥ 50 dB | ≥ 53 dB | ≥ 60 dB | S | [use], [part] |
 | 10 | PSRR+, DC | ≥ 50 dB | ≥ 53 dB | ≥ 60 dB | C | [use], [part] |
 | 11 | Input common-mode range | Contains `VDD`/2 ± 0.1 V | — | 0.2 V to `VDD` − 0.4 V | C (+S) | [use] |
-| 12 | Output voltage range | Contains 0.2 V to `VDD` − 0.2 V | gain ≥ 57 dB at the ends | 0.1 V to `VDD` − 0.1 V | C | [use], [part] |
-| 13 | Supply current, reference included | ≤ 120 µA | ≤ 108 µA | ≤ 85 µA | C | [use], [part] |
+| 12 | Output voltage range | Incremental open-loop gain ≥ 54 dB throughout 0.2 V to `VDD` − 0.2 V | Incremental gain ≥ 57 dB at the ends | 0.1 V to `VDD` − 0.1 V | C | [use], [part] |
+| 13 | Supply current, reference included | ≤ 120 µA | ≤ 108 µA | ≤ 85 µA | C | [part] |
 | 14 | Area | **OPEN** | — | — | P | see §6 |
 | 15 | Signoff | DRC clean, LVS match, rows 1–13 met on the extracted netlist | — | — | P | practice of the sibling blocks |
 
@@ -85,8 +85,9 @@ signoff. Source tags: **[use]** = derived from intended use in decision record
 | 1.20 V | 0.50 to 0.70 V | 0.20 to 1.00 V |
 | 1.32 V | 0.56 to 0.76 V | 0.20 to 1.12 V |
 
-Every input bias point used by a bench (`VDD`/2, and the slew step ends at
-`VDD`/2 ± 0.1 V) lies inside the row 11 interval at its supply.
+The row 11 interval contains every common-mode bias point, including both ends
+of the unity-gain step. The open-loop slew test holds common mode at `VDD`/2
+while the individual inputs swing outside that interval.
 
 ## 5. Test conditions and evidence per row
 
@@ -101,7 +102,7 @@ Every input bias point used by a bench (`VDD`/2, and the slew step ends at
 | 8b | Monte Carlo, mismatch on (`mm_ok=1` on every transistor), N ≥ 300 per grid point and `VCM` of 8a, fixed recorded seed. Mean and sample σ of Vos; also report the count of samples with \|Vos\| > 7 mV and the 95 % confidence interval on σ. The statistic stands for a two-sided 99.73 % yield **if** Vos is normal; the record reports whether it is |
 | 9 | Same Monte Carlo draw as 8b. Per sample, r = \|Acm/Adm\| (linear). CMRR₃σ = −20·log10(mean(r) + 3·σ(r)), computed in linear units, never by averaging dB. Also report the mismatch-off value and the worst sample |
 | 10 | AC on `VDD`, mismatch off; Adm/Avdd at the DC shelf. The reference source is ideal, so this excludes the reference's own supply sensitivity. PSRR− is not specified (§6) |
-| 11 | Rows 3, 8a, 8b and 9 met at all three `VCM` points (low, middle, high) |
+| 11 | Rows 3, 8a, 8b and 9 met at all three `VCM` points (low, middle, high). The window qualifies DC performance. Rows 4–6 use mid-supply bias, so phase margin at the window edges is ungraded |
 | 12 | DC sweep of `VOUT` with `VCM` = `VDD`/2: incremental open-loop gain ≥ 54 dB at every point from 0.2 V to `VDD` − 0.2 V (half of row 3, so the static gain error at most doubles at the ends) |
 | 13 | DC current from `VDD`, including the 10 µA reference branch, at the operating point of §2 |
 | 14 | OPEN |

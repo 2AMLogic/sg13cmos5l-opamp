@@ -88,7 +88,7 @@ the spec holds.
 | Common-mode rejection, mismatch included (3σ) | ≥ 50 dB | ≥ 60 dB |
 | Supply rejection (PSRR+), DC | ≥ 50 dB | ≥ 60 dB |
 | Input common-mode range | contains `VDD`/2 ± 0.1 V | 0.2 V to `VDD` − 0.4 V |
-| Output range | contains 0.2 V to `VDD` − 0.2 V | 0.1 V to `VDD` − 0.1 V |
+| Output range | incremental open-loop gain ≥ 54 dB throughout 0.2 V to `VDD` − 0.2 V | 0.1 V to `VDD` − 0.1 V |
 | Supply current, 10 µA bias reference included | ≤ 120 µA | ≤ 85 µA |
 | Area | OPEN | — |
 | Signoff | DRC and LVS clean; all rows re-checked on the extracted netlist | — |
@@ -98,12 +98,12 @@ three supplies, and the three resistor corners wherever a resistor is in the
 signal or bias path. The metal-metal capacitor has no corner models on this
 process, so rows that depend on it sweep its value by at least ±20 %.
 
-Issue #1 takes this target spec through review. A separate EE reviewer and a
-separate market reviewer, neither the author of the PR or of the design, read centrally pinned
-instructions and record their reviews against the PR's current head; the
-operator then ratifies, and the `2am/ratification` status turns green. The
-review instructions are not stored in this repo, and a new push to the PR
-starts the reviews over.
+Issue #1 stays open through ratification. On the ratifying PR, push
+`Status: RATIFIED` before requesting review. For partial ratification, mark
+only the ratified rows. Independent EE and market reviewers, distinct from
+each other and from the PR and design authors, follow the centrally pinned
+instructions and record their reviews on that head. A new push requires fresh
+reviews. Merge that head after the operator ratifies and `2am/ratification` passes.
 
 ## Repo layout
 
