@@ -102,7 +102,9 @@ def run_mc(tb, pdk, points, n: int, seed: int, workdir: Path, log_dir: Path, tag
     request.write_text(json.dumps(body, indent=2) + "\n")
     envelope = _submit(pdk, request, workdir, tag,
                        ["--backend", backend] if backend else [])
-    header = {k: v for k, v in envelope.items() if k not in ("corners", "measurements")}
+    # "coverage" lists every sample again; it is megabytes at large n.
+    header = {k: v for k, v in envelope.items()
+              if k not in ("corners", "measurements", "coverage")}
     (log_dir / f"{tag}.envelope.json").write_text(json.dumps(header, indent=1) + "\n")
     return parse_mc_envelope(envelope, list(tb.measure), n), header
 

@@ -1,0 +1,118 @@
+{
+  "engine": "ngspice",
+  "netlist": "/home/ubuntu/GitHub/sg13cmos5l-opamp/.loom/worktrees/issue-5/sim/input-pair-offset/corners/20261228-212825-cd12f66/mc/off-1.spice",
+  "models": {
+    "pdk": "ihp-sg13cmos5l"
+  },
+  "corners": {
+    "process": [
+      {
+        "name": "tt_mm",
+        "sections": [
+          {
+            "lib": "libs.tech/ngspice/models/cornerCAP.lib",
+            "section": "cap_typ"
+          },
+          {
+            "lib": "libs.tech/ngspice/models/cornerMOSlv.lib",
+            "section": "mos_tt_mismatch"
+          },
+          {
+            "lib": "libs.tech/ngspice/models/cornerRES.lib",
+            "section": "res_typ"
+          }
+        ]
+      }
+    ],
+    "temperature_c": [
+      27.0
+    ]
+  },
+  "analysis": {
+    "kind": "op",
+    "args": ""
+  },
+  "measurements": [
+    {
+      "name": "vos_n1b",
+      "expr": "v(g1_n1b)-v(g2_n1b)"
+    },
+    {
+      "name": "res_n1b",
+      "expr": "v(out_n1b)-v(d1_n1b)"
+    },
+    {
+      "name": "vos_n1p",
+      "expr": "v(g1_n1p)-v(g2_n1p)"
+    },
+    {
+      "name": "res_n1p",
+      "expr": "v(out_n1p)-v(d1_n1p)"
+    },
+    {
+      "name": "vos_n1l",
+      "expr": "v(g1_n1l)-v(g2_n1l)"
+    },
+    {
+      "name": "res_n1l",
+      "expr": "v(out_n1l)-v(d1_n1l)"
+    },
+    {
+      "name": "vos_p1b",
+      "expr": "v(g1_p1b)-v(g2_p1b)"
+    },
+    {
+      "name": "res_p1b",
+      "expr": "v(out_p1b)-v(d1_p1b)"
+    },
+    {
+      "name": "vos_p1p",
+      "expr": "v(g1_p1p)-v(g2_p1p)"
+    },
+    {
+      "name": "res_p1p",
+      "expr": "v(out_p1p)-v(d1_p1p)"
+    },
+    {
+      "name": "vos_p1l",
+      "expr": "v(g1_p1l)-v(g2_p1l)"
+    },
+    {
+      "name": "res_p1l",
+      "expr": "v(out_p1l)-v(d1_p1l)"
+    },
+    {
+      "name": "delvto_t1",
+      "expr": "@n.xt1.nsg13_lv_nmos[delvto]"
+    },
+    {
+      "name": "vgs_t1",
+      "expr": "v(t1)"
+    },
+    {
+      "name": "delvto_t2",
+      "expr": "@n.xt2.nsg13_lv_nmos[delvto]"
+    },
+    {
+      "name": "vgs_t2",
+      "expr": "v(t2)"
+    }
+  ],
+  "options": {
+    "timeout_s": 120,
+    "keep_artifacts": true,
+    "stage_model_inputs": true,
+    "osdi_preload": [
+      "/home/ubuntu/GitHub/sg13cmos5l-opamp/.loom/worktrees/issue-5/sim/build/osdi/psp103.osdi",
+      "/home/ubuntu/GitHub/sg13cmos5l-opamp/.loom/worktrees/issue-5/sim/build/osdi/psp103_nqs.osdi",
+      "/home/ubuntu/GitHub/sg13cmos5l-opamp/.loom/worktrees/issue-5/sim/build/osdi/r3_cmc.osdi",
+      "/home/ubuntu/GitHub/sg13cmos5l-opamp/.loom/worktrees/issue-5/sim/build/osdi/cap_cmomi.osdi",
+      "/home/ubuntu/GitHub/sg13cmos5l-opamp/.loom/worktrees/issue-5/sim/build/osdi/cap_cmomf.osdi"
+    ]
+  },
+  "monte_carlo": {
+    "n": 50,
+    "seed": 30261229,
+    "vary": "mismatch"
+  }
+}

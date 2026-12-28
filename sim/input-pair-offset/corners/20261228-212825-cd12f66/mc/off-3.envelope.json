@@ -1,0 +1,5 @@
+{
+ "error": {
+  "message": "klt sim exit 1: nce(s) already running + 10 instance(s) in flight from 10 reservation(s) (admitted, not yet in the inventory, 2am#9936) + 37 instance(s) held by 37 other launch(es) with unconfirmed admission, counted here (2am#10327) + 9 instance(s) held by 9 other waiting launch(es), not counted here (2am#10172) + 1 requested exceeds BATCH_MAX_CONCURRENT_INSTANCES=64 (image profile sim: fleet instance cap reached) (capacity wait budget of 600s exhausted after 4 launch attempt(s))\",\n    \"code\": \"batch_concurrency_cap\",\n    \"image_profile\": \"sim\",\n    \"limit\": \"instance_cap\",\n    \"pool_error_counts\": {}\n  }\n}\n"
+ }
+}

@@ -308,11 +308,22 @@ def make_report(record_id: str) -> Path:
     L += table(["Pair", "W / L µm", "WL µm²", "A1 V/V"]
                + [h for k in bench.RATIOS.values() for h in (f"Vos k={k:g}", f"ΔV/A1 k={k:g}")],
                rows)
-    L += ["**Cause:** the second-stage to mirror-load current-density ratio, not the input "
-          "pair. At k = 1 the residue comes from the two devices having different Vds. "
+    at_one = {f: [sysm[f"vos_{f}{i}k10"] for i in SIZES] for f in bench.FLAVOURS}
+    within = [f"{f.upper()}MOS {bench.SIZES[i][0]:g}/{bench.SIZES[i][1]:g}" for f, i in keys
+              if abs(sysm[f"vos_{f}{i}k10"]) <= 1e-3]
+    span = lambda v: f"{min(v) * 1e3:+.2f} to {max(v) * 1e3:+.2f} mV"
+    L += ["**Causes**, neither in the input pair:", "",
+          "1. The ratio of second-stage to mirror-load current density (k ≠ 1). It moves "
+          "Vos by millivolts in either direction.",
+          "2. At k = 1, what is left is the second-stage device and the diode-connected load "
+          "having different Vds (channel-length modulation). Range at k = 1: NMOS pair "
+          f"{span(at_one['n'])}, PMOS pair {span(at_one['p'])}.", "",
+          "Within the proposed 1 mV systematic limit at k = 1 (this condition only): "
+          + (", ".join(within) if within else "no size") + ".", "",
           "ΔV/A1 is the small-signal prediction and departs from the simulated value "
-          "where ΔV is large. The tail source is ideal, so tail-mirror ratio error "
-          "(which changes gm, and ΔV only through the current density) is not measured.", ""]
+          "where ΔV is large (the 1 / 1 µm NMOS pair at k = 2 leaves the range where "
+          "it applies). The tail source is ideal, so tail-mirror ratio error is not "
+          "measured.", ""]
 
     # Sizing table.
     nv = lambda x: f"{x * 1e9:.0f}"
@@ -350,6 +361,10 @@ def make_report(record_id: str) -> Path:
             rows.append(cells)
     L += table(["Pair", "L µm", "≤ 7 mV (limit)", "≤ 6.3 mV (design)", "≤ 2.25 mV (stretch)"],
                rows)
+    L += ["The PMOS-pair figures are set by its NMOS load (compare the σ pair and σ load "
+          "columns above): the model's NMOS coefficient is the larger and gm(load)/gm(pair) "
+          "exceeds 1. That follows from the equal-size convention here. #4 can size the "
+          "load separately: σ² = σ(pair)² + σ(load)².", ""]
 
     w, l = bench.SIZES[CHECK_SIZE]
     L += [f"## Corner and temperature check ({w:g} / {l:g} µm, pair + load)", ""]
@@ -371,7 +386,10 @@ def make_report(record_id: str) -> Path:
     pdk = meta["pdk"]
     L += ["## Environment and raw data", "",
           f"- Code commit `{meta['git']['commit']}`"
-          + (" (dirty tree)" if meta["git"]["dirty"] else ""),
+          + (" (dirty tree)" if meta["git"]["dirty"] else "")
+          + ". The record id carries the commit the run started at; it was resumed after "
+          "fleet capacity refusals, with the same frozen netlists and seeds. The stored "
+          "envelope headers omit klt's per-sample `coverage` and `corner_ids` lists.",
           f"- PDK `{pdk['variant']}` at `{pdk['version']}`",
           f"- ngspice, Monte Carlo (from klt): {', '.join(engines)}; "
           f"local decks: {meta['ngspice_local']}",

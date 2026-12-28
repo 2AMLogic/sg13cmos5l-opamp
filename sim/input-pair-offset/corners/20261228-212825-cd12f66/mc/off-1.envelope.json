@@ -1,0 +1,5 @@
+{
+ "error": {
+  "message": "klt sim exit 1:  held by 7 other launch(es) with unconfirmed admission, counted here (2am#10327) + 448 vCPU held by 14 other waiting launch(es), not counted here (2am#10172) + 1 instance(s) of up to 32 vCPU exceeds BATCH_MAX_VCPU=1024, and only 0 type(s) fit the -224 vCPU left (floor 2) \\u2014 the spot quota is shared with ci-spot (batch-fleet.md \\u00a7vCPU budget) (image profile sim: shared vCPU budget exceeded) (capacity wait budget of 600s exhausted after 2 launch attempt(s))\",\n    \"code\": \"batch_no_capacity\",\n    \"image_profile\": \"sim\",\n    \"limit\": \"shared_vcpu_budget\",\n    \"pool_error_counts\": {}\n  }\n}\n"
+ }
+}
