@@ -46,7 +46,7 @@ Not here, and what each item waits on:
 
 - **No schematic.** It waits on a topology decision (issue #4) and a
   compensation capacitor choice (issue #3).
-- **No testbench or simulation result.** They wait on issue #2.
+- **Simulation groundwork.** The [simulation harness](sim/README.md) has a recorded PDK smoke run and an input-pair mismatch bench (#2 and #5). Amplifier-level verification follows the schematic.
 - **No layout.** It waits on a schematic that meets its targets.
 - **No 3.3 V version.** The draft is 1.2 V only. The bandgap and the regulator
   core that exist on this process use 3.3 V amplifiers of their own, and this
@@ -103,6 +103,8 @@ review instructions are not stored in this repo, and a new push to the PR
 starts the reviews over.
 
 ## Repo layout
+
+See the [work plan](WORK_PLAN.md) for the backlog snapshot and the [work log](WORK_LOG.md) for completed work.
 
 ```
 design/        schematics (xschem)
