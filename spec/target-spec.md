@@ -2,11 +2,11 @@
 
 **Status: proposed**
 
-Nothing here is ratified, and nothing here is measured. No bound in this file
-comes from a simulation of this block. Reasons, sources and part comparisons are
-in [decision record 0001](decision-records/0001-target-specification.md).
+The limits are proposed design requirements. The whole amplifier still needs
+the evidence listed in §6. Reasons, sources and part comparisons are in
+[decision record 0001](decision-records/0001-target-specification.md).
 Ratification follows [README.md](../README.md#target-specification-proposed)
-and `CLAUDE.md`.
+and [CLAUDE.md](../CLAUDE.md).
 
 ## 1. Supply choice
 
@@ -22,7 +22,7 @@ amplifiers, which run from 3.3 V.
 | Supply `VDD` | 1.08, 1.20, 1.32 V; `VSS` = 0 V |
 | Temperature | −40, 27, 125 °C |
 | MOS corners | `mos_tt`, `mos_ff`, `mos_ss`, `mos_sf`, `mos_fs` (`cornerMOSlv.lib`). Rows 8b and 9 use the matching `_mismatch` sections (§5) |
-| Resistor corners | `res_typ`, `res_bcs`, `res_wcs` (`cornerRES.lib`), crossed with the above whenever a resistor is in the signal or bias path |
+| Resistor corners | `res_typ`, `res_bcs`, `res_wcs` (`cornerRES.lib`), crossed with the above whenever a resistor is in the signal or bias path. Rows 8b and 9 include local resistor mismatch where applicable (§5) |
 | Compensation capacitor | Metal-metal: nominal × {0.8, 1.0, 1.2}, or the wider range issue #3 records. MOS capacitor: **OPEN**. `cornerMOSCAP.lib` has no skew corners, so it defines no sweep (§6) |
 | Load | 2 pF from output to `VSS`; no resistive load |
 | Bias | External reference current, 10 µA nominal, ideal source. A different value needs a decision record. No on-chip bias generator |
@@ -31,12 +31,12 @@ amplifiers, which run from 3.3 V.
 | AC benches | Loop closed at DC only. For AC the loop is broken with the inverting input at AC ground, except where row 9 drives it (§5) |
 | "DC" value | The low-frequency shelf, read at 1 Hz; the bench shows it is flat to within 0.1 dB up to 10 Hz |
 
-The base grid is 45 points (5 × 3 × 3). With resistors it is 135, and with a
-three-value metal-metal capacitor sweep 405.
+The base grid is 45 points (5 × 3 × 3). With resistors it is 135, and with
+both resistors and a three-value metal-metal capacitor sweep it is 405.
 
-**Extracted recheck.** Every row is rerun on the extracted netlist (with
-parasitics) over the same grid, the same statistics and the same limits. No
-reduced grid. A schematic pass alone does not meet a row.
+**Extracted recheck.** Rerun the electrical tests for rows 1–13 on the extracted
+netlist with parasitics, using the same grid, statistics, bias coverage and
+limits as for the schematic. Row 15 ties those reruns to the layout checks.
 
 ## 3. Pass rules
 
@@ -45,7 +45,8 @@ reduced grid. A schematic pass alone does not meet a row.
 - **Corner rows** pass when the worst grid point meets the limit. A point that
   does not converge or has no measurement is a fail.
 - **Statistical rows** pass when the stated statistic meets the limit at every
-  grid point.
+  grid point and required bias with the full set of valid samples. A missing
+  or nonconverged sample fails the measurement.
 - **Design target** is the value to design to on the schematic, so that layout
   has room. It is not a pass rule: a result between the limit and the design
   target passes, and the record says the reserve was not kept.
@@ -71,7 +72,7 @@ signoff. Source tags: **[use]** = derived from intended use in decision record
 | 8b | Input offset with mismatch, \|mean\| + 3σ | ≤ 7 mV | ≤ 6.3 mV | ≤ 2.25 mV | S | [part] |
 | 9 | CMRR, DC, mismatch included, 3σ | ≥ 50 dB | ≥ 53 dB | ≥ 60 dB | S | [use], [part] |
 | 10 | PSRR+, DC | ≥ 50 dB | ≥ 53 dB | ≥ 60 dB | C | [use], [part] |
-| 11 | Input common-mode range | Contains `VDD`/2 ± 0.1 V | — | 0.2 V to `VDD` − 0.4 V | C (+S) | [use] |
+| 11 | Input common-mode range | Rows 3, 8a, 8b and 9 met throughout `VDD`/2 ± 0.1 V (§5) | — | 0.2 V to `VDD` − 0.4 V | C (+S) | [use] |
 | 12 | Output voltage range | Incremental open-loop gain ≥ 54 dB throughout 0.2 V to `VDD` − 0.2 V | Incremental gain ≥ 57 dB at the ends | 0.1 V to `VDD` − 0.1 V | C | [use], [part] |
 | 13 | Supply current, reference included | ≤ 120 µA | ≤ 108 µA | ≤ 85 µA | C | [part] |
 | 14 | Area | **OPEN** | — | — | P | see §6 |
@@ -98,27 +99,68 @@ while the individual inputs swing outside that interval.
 | 4, 5 | AC, loop gain into 2 pF; frequency and phase margin where the gain is 0 dB |
 | 6 | Unity-gain step between `VDD`/2 − 0.1 V and `VDD`/2 + 0.1 V, with an input edge of 1 ns; and an open-loop drive of ±0.3 V per input in antiphase. The graded figure is from the overdriven drive: output slope between 30 % and 70 % of `VDD`, worse of the two edges. The unity-gain step is reported (overshoot and settling to 0.1 %), not graded |
 | 7 | Noise analysis, input-referred, integrated 100 Hz–1 MHz; spot values at 100 Hz, 1 kHz, 1 MHz reported |
-| 8a | DC, unity feedback, mismatch off, at `VCM` = the low end, middle and high end of row 11 |
-| 8b | Monte Carlo, mismatch on. Both are required: the `mos_tt_mismatch`, `mos_ff_mismatch`, `mos_ss_mismatch`, `mos_sf_mismatch` or `mos_fs_mismatch` section matching the grid corner, **and** `mm_ok=1` on every transistor, on the schematic and on the extracted netlist. The deterministic sections accept `mm_ok` but do not vary devices (PDK `f7bca32`). Before grading, a mismatch-sensitive control with the same setup shows nonzero spread; zero σ at any grid point is a fail. N ≥ 300 per grid point and `VCM` of 8a, fixed recorded seed. Mean and sample σ of Vos; also report the count of samples with \|Vos\| > 7 mV and the 95 % confidence interval on σ. The statistic stands for a two-sided 99.73 % yield **if** Vos is normal; the record reports whether it is |
+| 8a | DC, mismatch off. Servo the differential input so `VOUT` stays at `VDD`/2 as the input common mode is swept per row 11. The required differential input is Vos |
+| 8b | Same bias and offset measurement as 8a, with mismatch enabled as described below. N ≥ 300 valid draws per grid point and `VCM`, with a fixed recorded seed. Report mean and sample σ of Vos, the count with \|Vos\| > 7 mV and the 95 % confidence interval on σ. Zero σ at any evaluated bias fails. A normal population with \|mean\| + 3σ ≤ 7 mV would have at least 99.73 % of offsets within ±7 mV. Report the distribution check for the sampled offsets |
 | 9 | Same Monte Carlo draw as 8b, with the same sections, flag and nonzero-spread control. Both AC gains of a sample are taken at one DC operating point with the same device parameters (no redraw between them). Adm: differential drive, +0.5 V AC on the non-inverting input and −0.5 V on the inverting input. Acm: 1 V AC, equal and in phase, on both inputs. Per sample, r = \|Acm/Adm\| (linear). CMRR₃σ = −20·log10(mean(r) + 3·σ(r)), computed in linear units, never by averaging dB. Also report the mismatch-off value (deterministic sections) and the worst sample |
 | 10 | AC on `VDD`, mismatch off; Adm/Avdd at the DC shelf. The reference source is ideal, so this excludes the reference's own supply sensitivity. PSRR− is not specified (§6) |
-| 11 | Rows 3, 8a, 8b and 9 met at all three `VCM` points (low, middle, high). The window qualifies DC performance. Rows 4–6 use mid-supply bias, so phase margin at the window edges is ungraded |
-| 12 | DC sweep of `VOUT` with `VCM` = `VDD`/2: incremental open-loop gain ≥ 54 dB at every point from 0.2 V to `VDD` − 0.2 V (half of row 3, so the static gain error at most doubles at the ends) |
+| 11 | Sweep `VCM` over the full interval at each §2 grid point and grade the worst value of each of rows 3, 8a, 8b and 9. See the sweep and refinement requirements below. Rows 4–6 use mid-supply bias |
+| 12 | DC sweep of `VOUT` with `VCM` = `VDD`/2. Require incremental open-loop gain ≥ 54 dB at every point from 0.2 V to `VDD` − 0.2 V. This is about half the linear gain at the row 3 limit |
 | 13 | DC current from `VDD`, including the 10 µA reference branch, at the operating point of §2 |
 | 14 | OPEN |
-| 15 | `klt drc --deck sg13cmos5l` report, `klt lvs` match report and `klt extract` netlist, all committed, plus the extracted reruns |
+| 15 | Commit the clean `klt drc --deck sg13cmos5l` report, the `klt lvs` match to the reference schematic, and the `klt extract` netlist for the same amplifier layout revision. Commit the rows 1–13 results from that extracted netlist and identify the layout revision and netlist in the evidence |
 
 Each result is an append-only record naming the netlist, PDK commit, tool
 versions and seeds.
 
+### Common-mode sweep (row 11)
+
+Hold the output operating point at `VDD`/2. Start the input common-mode sweep
+at 10 mV steps from the lower endpoint through the upper endpoint, including
+mid-supply. For rows 8b and 9, keep each draw's device parameters fixed as
+`VCM` varies and compute the statistics separately at each bias.
+
+Refine the sweep around interior gain and CMRR minima, offset maxima and
+operating-region transitions identified for the topology. Record the sampled
+biases, refinement and each row's worst value and its bias. Show that all
+four limits hold between the final sample points. For a monotonic segment,
+justify monotonicity for the chosen topology and bias conditions. Elsewhere,
+bound the possible excursion between points against the remaining margin.
+An unresolved extremum or unqualified part of the interval prevents a pass.
+Apply these requirements to both the schematic and the extracted netlist.
+
+For example, a gain of 59 dB at 0.55 V with `VDD` = 1.20 V fails row 11 even
+if the gain meets 60 dB at 0.50, 0.60 and 0.70 V.
+
+### Mismatch setup (rows 8b and 9)
+
+Use the `mos_tt_mismatch`, `mos_ff_mismatch`, `mos_ss_mismatch`,
+`mos_sf_mismatch` or `mos_fs_mismatch` section matching the MOS corner and
+set `mm_ok=1` on every transistor. At PDK commit `f7bca32` the deterministic
+sections accept the flag but do not sample device variation.
+
+In #4, identify resistors whose local variation can affect offset or CMRR. If
+any apply, use the matching `res_typ_mismatch`, `res_bcs_mismatch` or
+`res_wcs_mismatch` section in
+[`cornerRES.lib`](https://github.com/IHP-GmbH/IHP-Open-PDK/blob/f7bca32694fe3d58be0cc7d9df4b9f5db7161a14/ihp-sg13g2/libs.tech/ngspice/models/cornerRES.lib)
+and set `mm_ok=1` on the affected resistors. Document that selection in the
+bench record. Before grading, use a mismatch-sensitive control with the
+same model sections and device flags to show nonzero spread for each enabled
+device family. These requirements apply to the schematic and extracted
+netlists.
+
 ## 6. Open items
+
+Keep the limits proposed until the supporting evidence is available. Record
+any missed target with its value and conditions. A change to a target requires
+a decision record.
 
 | Item | Missing evidence |
 |---|---|
-| Area (row 14) | A capacitor choice with its area per pF (#3), the input-pair gate area from the offset study (#5), a topology (#4), and a floorplan |
+| Electrical performance (rows 1–13) | A sized amplifier netlist (#4, #6) and reproducible, PDK-pinned testbenches with results over the full grid. The #2 smoke run establishes model loading. The #5 input-pair study guides sizing. Whole-amplifier offset and CMRR still need paired-draw results, spread controls and per-bias statistics from §5 |
+| Area (row 14) | A capacitor choice with its area per pF (#3), device sizes informed by #4 and #5, and a floorplan with the amplifier bounding box |
+| Physical signoff (row 15) | An amplifier layout with clean DRC, matching LVS and extracted-grid results from the same revision |
 | MOS capacitor sweep | Only if #3 picks a MOS capacitor. #3's bias-dependent statistical characterization must supply the spread, and a decision record must set how it enters the schematic and extracted grids. Until then, rows that depend on the capacitor cannot pass with a MOS capacitor |
 | PSRR− | No intended use has set a figure: the supply here is one rail against ground. Needs a consumer with a ground-noise requirement |
 | AC CMRR and PSRR | No consumer bandwidth requirement. Reported at 1 kHz, 100 kHz and 1 MHz, not graded |
-| Input capacitance | #5's gate-area table. Reported, not graded |
-| Feasibility of rows 3, 9, 10, 11 | #4. A row that cannot be met is reported with numbers; changing it needs a new decision record |
+| Input capacitance | The input-pair study (#5) gives sizing estimates. Report the whole-amplifier result as characterization |
 | Reference current tolerance | No bias source exists. Benches use 10 µA ideal |

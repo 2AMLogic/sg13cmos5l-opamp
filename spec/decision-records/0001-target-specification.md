@@ -10,9 +10,10 @@
 ## 1. Context
 
 The README held a 15-row draft. Offset, input range, output range and area were
-open, and several bounds were the sibling's measured results copied across. No
-circuit, testbench or simulation exists here. The limits are set now so that
-results cannot shape them.
+open, and several bounds were copied from the sibling's results. The PDK smoke
+run and the input-pair study inform the tooling and device selection. A sized
+amplifier, full-grid bench results and layout signoff are still needed. The
+targets are set before whole-amplifier measurements.
 
 ## 2. Supply: 1.2 V first
 
@@ -27,27 +28,25 @@ promised.
 | Constraints | Little headroom: cascodes are hard at 1.08 V and −40 °C, and the input range is narrow. 60 dB is unproven | More headroom ([gf180-opamp](https://github.com/2AMLogic/gf180-opamp/blob/e17c477f9a12bc06ed040a8fe4008d5403d6e405/spec/target-spec.md) sets 60 dB at 3.3 V). Longer minimum channels, different models, a separate design and layout |
 | Reuse of evidence | Same LV models as the SG13G2 sibling's studies | Little |
 
-Why 1.2 V: a 3.3 V amplifier would duplicate blocks that the 3.3 V consumers
-already contain, while the SG13G2 sibling's 1.2 V amplifier, which shares these
-transistor models, binds only 37.8 dB of gain. That is a judgement about reuse,
-not evidence of demand. The
-market review should weigh the lack of a named consumer. This block's 1.2 V
-limits say nothing about compatibility with any 3.3 V interface.
+The proposed 1.2 V rail serves the core-voltage use in §3 and lets #4 build on
+the sibling's LV device studies. The sibling's 37.8 dB gain bound shows why
+the 60 dB target needs evidence from the chosen topology. The bandgap and
+regulator already have amplifiers on their 3.3 V rail. A 3.3 V version would
+need its own consumer requirements and design. Demand for this 1.2 V version
+is still unverified.
 
 ## 3. Intended use and what follows from it
 
-Intended use: an on-chip amplifier in closed loop (buffer up to gain of about
-10), single 1.2 V supply, capacitive load, signals within 0.1 V of mid-supply at
-the input and 0.2 V or more from either rail at the output, settling to 0.1 % of
-a 0.2 V step within 500 ns at unity gain. These are chosen requirements; no
-consumer has stated them.
+The assumed use is an on-chip buffer or feedback amplifier with closed-loop
+gain up to about 10 on a 1.2 V supply. It drives 2 pF with no resistive load and
+uses an external 10 µA reference. The input common mode stays within 0.1 V of
+mid-supply and the output stays at least 0.2 V from either rail.
 
-The 500 ns budget covers unity gain only. With the single-pole estimate used
-below, a 5 MHz amplifier at noise gain 10 has a time constant of 318 ns and
-needs about 2.2 µs to settle to 0.1 % of its final value, before any slewing.
-No settling time is asked at gains above one. The budget sizes rows 4 and 6 and
-is not a pass rule: row 6's unity-gain step is reported only, and meeting rows
-4–6 does not by itself guarantee it.
+The design objective for a 0.2 V unity-gain step is to settle within 0.1 % of
+the final value in 500 ns. It informs the GBW and open-loop slew targets and is
+reported for the unity-gain step. With the single-pole estimate below, a 5 MHz
+amplifier at noise gain 10 has a 318 ns time constant and needs about 2.2 µs
+to settle to 0.1 % before allowing for slewing.
 
 | Row | Derivation |
 |---|---|
@@ -59,7 +58,7 @@ is not a pass rule: row 6's unity-gain step is reported only, and meeting rows
 | Slew ≥ 5 V/µs | 40 ns for a 0.2 V step; with the line above, about 260 ns, inside 500 ns with room for slower settling near the edges of the range |
 | Phase margin ≥ 60° | Little ringing in the unity-gain step; same figure as the sibling blocks |
 | Noise ≤ 100 µVrms | The largest sine inside the ±0.1 V input window, 0.2 Vpp (70.7 mVrms), then has about 57 dB signal-to-noise over 100 Hz–1 MHz, referred to the input; feedback-network noise is not included |
-| Input range `VDD`/2 ± 0.1 V | The window assumed above. It contains every bench bias point |
+| Input range `VDD`/2 ± 0.1 V | The window assumed above. Row 11 qualifies it by sweeping common mode at fixed output bias |
 | Output 0.2 V to `VDD` − 0.2 V | The window assumed above; also the output window of the public 1.2 V gain test condition in §4 |
 
 ## 4. Public part data
@@ -71,12 +70,14 @@ macro, none is specified into 2 pF only, and only two cover 1.2 V or below.
 | Part (datasheet) | Conditions | Gain | CMRR | PSRR | Offset, max | Supply current | GBW / slew (typ) |
 |---|---|---|---|---|---|---|---|
 | [LMV321](https://www.ti.com/lit/ds/symlink/lmv321.pdf) (SLOS263Y) | 2.7 V and 5 V, 25 °C | 83.5 dB min (15 V/mV, 5 V, 2 kΩ) | 50 dB min, 63 typ (2.7 V, VCM 0–1.7 V) | 50 dB min, 60 typ (2.7–5 V) | 7 mV | 170 µA max (2.7 V) | 1 MHz (CL 200 pF) / 1 V/µs |
-| [TLV9001](https://www.ti.com/lit/ds/symlink/tlv9001.pdf) (SBOS833R) | 1.8–5.5 V | 104 dB min (5.5 V, 10 kΩ) | 63 dB min, 77 typ (5.5 V, full range, −40–125 °C) | 80 dB min, 105 typ | 1.6 mV (5 V, 25 °C) | 85 µA max over temperature (5.5 V) | 1 MHz / 2 V/µs |
-| [TLV9041](https://www.ti.com/lit/ds/symlink/tlv9041.pdf) (SBOS836H) | 1.2–5.5 V | 98 dB typ (1.2 V, 10 kΩ, output 0.2 V from rails) | 60 dB min, 77 typ (1.2 V, VCM up to V+ − 0.7 V = 0.5 V, −40–125 °C); full input range: 60 dB typ, no min | 80 dB min (±0.6 to ±2.75 V) | 2.25 mV (25 °C) | 13 µA max (5.5 V) | 350 kHz / 0.2 V/µs (5.5 V) |
+| [TLV9001](https://www.ti.com/lit/ds/symlink/tlv9001.pdf) (SBOS833R) | 1.8–5.5 V | 104 dB min (5.5 V, 10 kΩ) | 63 dB min, 77 typ (5.5 V, full range, −40–125 °C) | 80 dB min, 105 typ | 1.6 mV (5 V, 25 °C) | 85 µA max over temperature (5.5 V) | 1 MHz / 2 V/µs (5 V) |
+| [TLV9041](https://www.ti.com/lit/ds/symlink/tlv9041.pdf) (SBOS836H) | 1.2–5.5 V | 98 dB typ (1.2 V, 10 kΩ, output 0.2 V from rails) | 60 dB min, 77 typ (1.2 V, V− < VCM < 0.5 V, −40–125 °C). Full input range: 60 dB typ, no min | 80 dB min (±0.6 to ±2.75 V) | 2.25 mV (25 °C) | 13 µA max (5.5 V, 25 °C, standard variants) | 350 kHz / 0.2 V/µs (5.5 V for slew) |
 | [NCS2001](https://www.onsemi.com/pdf/datasheet/ncs2001-d.pdf) (Rev. 20) | ±2.5 V table (part runs from 0.9 V), 25 °C | 10 kΩ: 86 dB min, 92 typ (20 / 40 kV/V). 2 kΩ: 83.5 dB min, 92 typ (15 / 40 kV/V) | 60 dB min, 70 typ | 55 dB min, 65 typ | 6 mV | not compared | 1.4 MHz / not compared |
 
-The TLV9041 minimum/typical split was read from the table's column layout;
-reviewers should confirm it in the PDF.
+The TLV9041 figures come from §6.7 of SBOS836H. Its 98 dB typical large-signal
+gain is measured into 10 kΩ over the stated output window. Row 12 specifies
+at least 54 dB of incremental gain at each output bias in the window with a
+2 pF load and no resistive load.
 
 **Gain, CMRR, PSRR+: keep the draft 60 / 50 / 50 dB as limits.**
 
@@ -92,10 +93,12 @@ reviewers should confirm it in the PDF.
   temperature, corners and mismatch.
 - PSRR+: 50 dB equals LMV321's minimum (measured by moving the supply from 2.7
   to 5 V) and is 5 to 30 dB below the others.
-- Neighbouring specs: [gf180-opamp](https://github.com/2AMLogic/gf180-opamp/blob/e17c477f9a12bc06ed040a8fe4008d5403d6e405/spec/target-spec.md)
-  has 60 dB gain at 3.3 V;
-  [sky130-opamp](https://github.com/2AMLogic/sky130-opamp/blob/29f45cb18d762f447667613f4071e363fcca6bef/spec/target-spec.md)
-  proposes 60 dB gain and 50 dB CMRR at 1.8 V. Neither shows 1.2 V feasibility.
+- [gf180-opamp](https://github.com/2AMLogic/gf180-opamp/blob/e17c477f9a12bc06ed040a8fe4008d5403d6e405/spec/target-spec.md)
+  has a 60 dB gain target at 3.3 V. At 1.8 V,
+  [sky130-opamp DR-003](https://github.com/2AMLogic/sky130-opamp/blob/29f45cb18d762f447667613f4071e363fcca6bef/spec/decision-records/DR-003-target-spec-ratification.md)
+  ratifies 60 dB gain. Its
+  [50 dB CMRR target](https://github.com/2AMLogic/sky130-opamp/blob/29f45cb18d762f447667613f4071e363fcca6bef/spec/target-spec.md)
+  remains proposed.
 
 **This block should not be offered as comparable to packaged parts on gain or
 rejection.**
@@ -104,13 +107,15 @@ rejection.**
 applied as a 3σ statistic over temperature and corners. The stretch is
 TLV9041's 2.25 mV. The sibling's simulated 46.7 mV is not used.
 
-**Current.** Pending a consumer power budget, we propose 120 µA (144 µW at
-1.2 V) as an engineering judgement between the TLV9001 maximum of 85 µA at
-5.5 V and the LMV321 maximum of 170 µA at 2.7 V. The 85 µA figure sets the
-stretch goal.
+**Current.** Pending a consumer power budget, we propose 120 µA, including the
+10 µA reference branch, for 144 µW at 1.2 V. This is an engineering judgement
+between the TLV9001 maximum of 85 µA at 5.5 V and the LMV321 maximum of 170 µA
+at 2.7 V. The 85 µA figure sets the stretch goal.
 
-**GBW and slew** are above LMV321, TLV9001 and TLV9041, as expected for a 2 pF
-load.
+**GBW and slew.** The table gives typical packaged-part figures under vendor
+test conditions. For example, the TLV9041 slew figure uses a 10 pF load and
+unity feedback at 5.5 V. Row 6 grades the slower edge under open-loop drive
+into 2 pF.
 
 ## 5. Changes from the README draft
 
@@ -135,8 +140,9 @@ binds 37.8 dB gain, 26.68 dB CMRR and 1.87 dB PSRR+; the 26.9 dB PSRR+ figure in
 [sg13g2-opamp#332](https://github.com/2AMLogic/sg13g2-opamp/issues/332) is
 later; its new topology does not exist yet.
 
-Design reserves (3 dB on gain and rejection, 5° on phase margin, about 10 % on
-the rest) are engineering judgement chosen before any result, not derived.
+The design reserves are engineering judgement. They include 3 dB on gain
+and rejection, 5° on phase margin and 0.5 mV of the 1 mV systematic offset
+budget.
 
 ## 6. What changes for issues #4–#6
 
@@ -145,12 +151,15 @@ The rail, device flavour, load and 60 / 50 / 50 dB figures are unchanged.
 - **#4 (topology)**: estimate against a required input range of `VDD`/2 ± 0.1 V
   (0.44 V at the low end) and output 0.2 V to `VDD` − 0.2 V; slew 5 V/µs, GBW
   5 MHz, noise 100 µVrms, 120 µA including a 10 µA reference; offset limits.
-  CMRR is graded in linear units at three common-mode points. Check whether the
-  chosen input pair steers fully in both directions with row 6's open-loop
-  drive. At `VDD` = 1.08 V the individual inputs reach 0.24 V and 0.84 V
-  while their common mode stays at 0.54 V.
-- **#5 (offset)**: the budget is 1 mV systematic and 7 mV for \|mean\| + 3σ,
-  N ≥ 300. It still has to deliver the gate-area, capacitance and noise table.
+  Identify operating-region transitions for the row 11 common-mode sweep and
+  any resistors whose mismatch can affect offset or CMRR. Check whether the
+  input pair steers fully in both directions with row 6's open-loop drive. At
+  `VDD` = 1.08 V the individual inputs reach 0.24 V and 0.84 V while their
+  common mode stays at 0.54 V.
+- **#5 (offset)**: use the input-pair characterization to choose device sizes.
+  The whole-amplifier budgets are 1 mV systematic and 7 mV for \|mean\| + 3σ,
+  with N ≥ 300 at each required bias. Whole-amplifier offset and CMRR use
+  paired draws through the row 11 sweep.
 - **#6 (compensation)**: phase margin limit 60°, schematic design target 65°;
   GBW 5 MHz and slew 5 V/µs replace 4.74 and 7.51; metal-metal capacitor
   sweep at least ±20 % (MOS capacitor sweep open until #3 supplies it); three resistor corners.
