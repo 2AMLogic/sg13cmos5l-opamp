@@ -1,0 +1,21 @@
+# Work Log
+
+Chronological record of completed work in this repository, maintained by the Guide role.
+
+Entries are grouped by date, newest first. Each entry references the merged PR or closed issue.
+
+<!-- Maintained automatically by the Guide triage agent. Manual edits are fine but may be overwritten. -->
+
+## Archives
+
+## Entries
+
+### 2026-12-29
+
+- **PR #9**: sim: input-pair offset against gate area, with a proven Monte Carlo bench
+- **Issue #5** (closed): Size the input pair from an offset budget, using a Monte Carlo bench that is proved to work
+
+### 2026-12-28
+
+- **PR #8**: Bring up the SG13CMOS5L simulation harness, smoke bench and first DRC run
+- **Issue #2** (closed): Get the simulation harness running with one smoke simulation on the real SG13CMOS5L PDK
