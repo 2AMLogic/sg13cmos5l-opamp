@@ -241,6 +241,9 @@ def analyse(pdk, char, mc, control, outdir: Path) -> list[str]:
 
     mirror = max(abs(at[(p, T)]["c_" + f"{t}_rev_{tag(v)}"] / at[(p, T)]["c_" + f"{t}_fwd_{tag(-v)}"] - 1)
                  for (p, T) in at for t in MOS for v in BIASES)
+    out += ["", "For `cap_cmomi` the `rev` reading is higher because the driven node is then `MINUS`, "
+            "which carries the model's substrate shunt: the reading is C plus that shunt, not a "
+            "different capacitor."]
     out += ["", f"Consistency check: `rev` at v12 equals `fwd` at -v12 to within {mirror:.1e} (relative) "
             "on every MOS point, so direction only mirrors the C-V curve.", "",
             "`moscap_n` directions are model results only. Its SUB is the p-substrate (P+ tap, no "
@@ -313,7 +316,7 @@ def analyse(pdk, char, mc, control, outdir: Path) -> list[str]:
             m = nom[f"cpar_{t}_{side}"]
             model = fF(m) if abs(m) > 1e-18 else "not modelled"
             out.append(f"| `{t}` | {side.upper()} | {model} | {fF(ext[t]['f'][i])} (unshielded upper bound) | "
-                       f"<= {fF(plate[t])} for both terminals together (solid Metal1 plate) |")
+                       f"about {fF(plate[t])} at most, both terminals together (solid Metal1 plate) |")
     nwell = [2 * 9 * 9 * 0.05e-15, 2 * 9 * 9 * 0.15e-15]  # well about 2x gate area
     out += [f"| `moscap_n` | G | not modelled | not drawn | wiring only, a few fF (assumption) |",
             "| `moscap_n` | SUB | not applicable | not applicable | is the substrate |",
@@ -414,13 +417,13 @@ def main() -> int:
         hashes[f"{pdk.variant}/{rel}"] = sha(pdk.path / rel)
 
     lines = [f"# {record_id}", "", "**Experiment**: compcap (issue #3)",
-             f"**Started (UTC)**: {started.isoformat()}", "",
+             f"**Submitted (UTC)**: {_dt.datetime.strptime(record_id[:15], '%Y%m%d-%H%M%S'):%Y-%m-%d %H:%M:%S}", "",
              "**Claim**: Capacitance, series loss and process spread of the four compensation-"
              "capacitor candidates in the pinned models. Schematic-level model results, not "
              "silicon, not extracted, and not graded against any spec row.", ""]
     lines += body
     lines += ["", "## Raw evidence", "", f"`sim/compcap/corners/{record_id}/`: netlists, `klt sim` "
-              "requests, envelopes (gzip), `char.csv`, `mc.csv`, the bench as run.", "",
+              "requests, envelopes (gzip), `char.csv`, `mc.csv`, the bench that wrote this record.", "",
               "## Environment", "",
               *([f"- Simulations submitted at commit {record_id.rsplit('-', 1)[1]}; record written "
                 "afterwards from the saved envelopes (`--from-bundle`). Netlists and requests "
