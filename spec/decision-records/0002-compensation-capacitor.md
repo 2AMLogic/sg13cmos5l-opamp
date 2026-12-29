@@ -1,6 +1,6 @@
 # 0002: compensation capacitor is `cap_cmomi`
 
-Status: proposed
+Status: RATIFIED (2026-12-29). Reviews at head `38499811`: [EE, approve](https://github.com/2AMLogic/sg13cmos5l-opamp/pull/10#issuecomment-8172732850); [market, not-applicable](https://github.com/2AMLogic/sg13cmos5l-opamp/pull/10#issuecomment-8172733624).
 
 Issue: #3. Classification: process record (chooses a device; changes no spec row
 or bound).
