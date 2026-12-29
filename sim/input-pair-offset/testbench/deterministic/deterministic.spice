@@ -11,11 +11,13 @@ Vin_n0 g1_n0 g2_n0 dc 0 ac 1
 Ecs_n0 cse_n0 0 tail_n0 0 1
 Rcs_n0 cse_n0 cs_n0 1g
 Ccs_n0 cs_n0 0 1
+Ebcs_n0 csb_n0 0 cs_n0 0 1
 Ecd_n0 cde_n0 0 d1_n0 0 1
 Rcd_n0 cde_n0 cd_n0 1g
 Ccd_n0 cd_n0 0 1
+Ebcd_n0 cdb_n0 0 cd_n0 0 1
 Vc_n0 cg_n0 0 dc 0.6 ac 1
-Xc_n0 cd_n0 cg_n0 cs_n0 0 sg13_lv_nmos w=3.2u l=0.13u ng=1 m=1 mm_ok=0
+Xc_n0 cdb_n0 cg_n0 csb_n0 0 sg13_lv_nmos w=3.2u l=0.13u ng=1 m=1 mm_ok=0
 .nodeset v(tail_n1)=0.25 v(d1_n1)=0.8 v(out_n1)=0.8 v(g1_n1)=0.6
 It_n1 tail_n1 0 dc 2e-05
 Vg2_n1 g2_n1 0 dc 0.6
@@ -27,11 +29,13 @@ Vin_n1 g1_n1 g2_n1 dc 0 ac 1
 Ecs_n1 cse_n1 0 tail_n1 0 1
 Rcs_n1 cse_n1 cs_n1 1g
 Ccs_n1 cs_n1 0 1
+Ebcs_n1 csb_n1 0 cs_n1 0 1
 Ecd_n1 cde_n1 0 d1_n1 0 1
 Rcd_n1 cde_n1 cd_n1 1g
 Ccd_n1 cd_n1 0 1
+Ebcd_n1 cdb_n1 0 cd_n1 0 1
 Vc_n1 cg_n1 0 dc 0.6 ac 1
-Xc_n1 cd_n1 cg_n1 cs_n1 0 sg13_lv_nmos w=2u l=0.5u ng=1 m=1 mm_ok=0
+Xc_n1 cdb_n1 cg_n1 csb_n1 0 sg13_lv_nmos w=2u l=0.5u ng=1 m=1 mm_ok=0
 .nodeset v(tail_n2)=0.25 v(d1_n2)=0.8 v(out_n2)=0.8 v(g1_n2)=0.6
 It_n2 tail_n2 0 dc 2e-05
 Vg2_n2 g2_n2 0 dc 0.6
@@ -43,11 +47,13 @@ Vin_n2 g1_n2 g2_n2 dc 0 ac 1
 Ecs_n2 cse_n2 0 tail_n2 0 1
 Rcs_n2 cse_n2 cs_n2 1g
 Ccs_n2 cs_n2 0 1
+Ebcs_n2 csb_n2 0 cs_n2 0 1
 Ecd_n2 cde_n2 0 d1_n2 0 1
 Rcd_n2 cde_n2 cd_n2 1g
 Ccd_n2 cd_n2 0 1
+Ebcd_n2 cdb_n2 0 cd_n2 0 1
 Vc_n2 cg_n2 0 dc 0.6 ac 1
-Xc_n2 cd_n2 cg_n2 cs_n2 0 sg13_lv_nmos w=8u l=0.5u ng=1 m=1 mm_ok=0
+Xc_n2 cdb_n2 cg_n2 csb_n2 0 sg13_lv_nmos w=8u l=0.5u ng=1 m=1 mm_ok=0
 .nodeset v(tail_n3)=0.25 v(d1_n3)=0.8 v(out_n3)=0.8 v(g1_n3)=0.6
 It_n3 tail_n3 0 dc 2e-05
 Vg2_n3 g2_n3 0 dc 0.6
@@ -59,11 +65,13 @@ Vin_n3 g1_n3 g2_n3 dc 0 ac 1
 Ecs_n3 cse_n3 0 tail_n3 0 1
 Rcs_n3 cse_n3 cs_n3 1g
 Ccs_n3 cs_n3 0 1
+Ebcs_n3 csb_n3 0 cs_n3 0 1
 Ecd_n3 cde_n3 0 d1_n3 0 1
 Rcd_n3 cde_n3 cd_n3 1g
 Ccd_n3 cd_n3 0 1
+Ebcd_n3 cdb_n3 0 cd_n3 0 1
 Vc_n3 cg_n3 0 dc 0.6 ac 1
-Xc_n3 cd_n3 cg_n3 cs_n3 0 sg13_lv_nmos w=32u l=0.5u ng=4 m=1 mm_ok=0
+Xc_n3 cdb_n3 cg_n3 csb_n3 0 sg13_lv_nmos w=32u l=0.5u ng=4 m=1 mm_ok=0
 .nodeset v(tail_n4)=0.25 v(d1_n4)=0.8 v(out_n4)=0.8 v(g1_n4)=0.6
 It_n4 tail_n4 0 dc 2e-05
 Vg2_n4 g2_n4 0 dc 0.6
@@ -75,11 +83,13 @@ Vin_n4 g1_n4 g2_n4 dc 0 ac 1
 Ecs_n4 cse_n4 0 tail_n4 0 1
 Rcs_n4 cse_n4 cs_n4 1g
 Ccs_n4 cs_n4 0 1
+Ebcs_n4 csb_n4 0 cs_n4 0 1
 Ecd_n4 cde_n4 0 d1_n4 0 1
 Rcd_n4 cde_n4 cd_n4 1g
 Ccd_n4 cd_n4 0 1
+Ebcd_n4 cdb_n4 0 cd_n4 0 1
 Vc_n4 cg_n4 0 dc 0.6 ac 1
-Xc_n4 cd_n4 cg_n4 cs_n4 0 sg13_lv_nmos w=128u l=0.5u ng=13 m=1 mm_ok=0
+Xc_n4 cdb_n4 cg_n4 csb_n4 0 sg13_lv_nmos w=128u l=0.5u ng=13 m=1 mm_ok=0
 .nodeset v(tail_n5)=0.25 v(d1_n5)=0.8 v(out_n5)=0.8 v(g1_n5)=0.6
 It_n5 tail_n5 0 dc 2e-05
 Vg2_n5 g2_n5 0 dc 0.6
@@ -91,11 +101,13 @@ Vin_n5 g1_n5 g2_n5 dc 0 ac 1
 Ecs_n5 cse_n5 0 tail_n5 0 1
 Rcs_n5 cse_n5 cs_n5 1g
 Ccs_n5 cs_n5 0 1
+Ebcs_n5 csb_n5 0 cs_n5 0 1
 Ecd_n5 cde_n5 0 d1_n5 0 1
 Rcd_n5 cde_n5 cd_n5 1g
 Ccd_n5 cd_n5 0 1
+Ebcd_n5 cdb_n5 0 cd_n5 0 1
 Vc_n5 cg_n5 0 dc 0.6 ac 1
-Xc_n5 cd_n5 cg_n5 cs_n5 0 sg13_lv_nmos w=1u l=1u ng=1 m=1 mm_ok=0
+Xc_n5 cdb_n5 cg_n5 csb_n5 0 sg13_lv_nmos w=1u l=1u ng=1 m=1 mm_ok=0
 .nodeset v(tail_n6)=0.25 v(d1_n6)=0.8 v(out_n6)=0.8 v(g1_n6)=0.6
 It_n6 tail_n6 0 dc 2e-05
 Vg2_n6 g2_n6 0 dc 0.6
@@ -107,11 +119,13 @@ Vin_n6 g1_n6 g2_n6 dc 0 ac 1
 Ecs_n6 cse_n6 0 tail_n6 0 1
 Rcs_n6 cse_n6 cs_n6 1g
 Ccs_n6 cs_n6 0 1
+Ebcs_n6 csb_n6 0 cs_n6 0 1
 Ecd_n6 cde_n6 0 d1_n6 0 1
 Rcd_n6 cde_n6 cd_n6 1g
 Ccd_n6 cd_n6 0 1
+Ebcd_n6 cdb_n6 0 cd_n6 0 1
 Vc_n6 cg_n6 0 dc 0.6 ac 1
-Xc_n6 cd_n6 cg_n6 cs_n6 0 sg13_lv_nmos w=4u l=1u ng=1 m=1 mm_ok=0
+Xc_n6 cdb_n6 cg_n6 csb_n6 0 sg13_lv_nmos w=4u l=1u ng=1 m=1 mm_ok=0
 .nodeset v(tail_n7)=0.25 v(d1_n7)=0.8 v(out_n7)=0.8 v(g1_n7)=0.6
 It_n7 tail_n7 0 dc 2e-05
 Vg2_n7 g2_n7 0 dc 0.6
@@ -123,11 +137,13 @@ Vin_n7 g1_n7 g2_n7 dc 0 ac 1
 Ecs_n7 cse_n7 0 tail_n7 0 1
 Rcs_n7 cse_n7 cs_n7 1g
 Ccs_n7 cs_n7 0 1
+Ebcs_n7 csb_n7 0 cs_n7 0 1
 Ecd_n7 cde_n7 0 d1_n7 0 1
 Rcd_n7 cde_n7 cd_n7 1g
 Ccd_n7 cd_n7 0 1
+Ebcd_n7 cdb_n7 0 cd_n7 0 1
 Vc_n7 cg_n7 0 dc 0.6 ac 1
-Xc_n7 cd_n7 cg_n7 cs_n7 0 sg13_lv_nmos w=16u l=1u ng=2 m=1 mm_ok=0
+Xc_n7 cdb_n7 cg_n7 csb_n7 0 sg13_lv_nmos w=16u l=1u ng=2 m=1 mm_ok=0
 .nodeset v(tail_n8)=0.25 v(d1_n8)=0.8 v(out_n8)=0.8 v(g1_n8)=0.6
 It_n8 tail_n8 0 dc 2e-05
 Vg2_n8 g2_n8 0 dc 0.6
@@ -139,11 +155,13 @@ Vin_n8 g1_n8 g2_n8 dc 0 ac 1
 Ecs_n8 cse_n8 0 tail_n8 0 1
 Rcs_n8 cse_n8 cs_n8 1g
 Ccs_n8 cs_n8 0 1
+Ebcs_n8 csb_n8 0 cs_n8 0 1
 Ecd_n8 cde_n8 0 d1_n8 0 1
 Rcd_n8 cde_n8 cd_n8 1g
 Ccd_n8 cd_n8 0 1
+Ebcd_n8 cdb_n8 0 cd_n8 0 1
 Vc_n8 cg_n8 0 dc 0.6 ac 1
-Xc_n8 cd_n8 cg_n8 cs_n8 0 sg13_lv_nmos w=64u l=1u ng=7 m=1 mm_ok=0
+Xc_n8 cdb_n8 cg_n8 csb_n8 0 sg13_lv_nmos w=64u l=1u ng=7 m=1 mm_ok=0
 .nodeset v(tail_p0)=0.95 v(d1_p0)=0.3 v(out_p0)=0.3 v(g1_p0)=0.6
 It_p0 vdd tail_p0 dc 2e-05
 Vg2_p0 g2_p0 0 dc 0.6
@@ -155,11 +173,13 @@ Vin_p0 g1_p0 g2_p0 dc 0 ac 1
 Ecs_p0 cse_p0 0 tail_p0 0 1
 Rcs_p0 cse_p0 cs_p0 1g
 Ccs_p0 cs_p0 0 1
+Ebcs_p0 csb_p0 0 cs_p0 0 1
 Ecd_p0 cde_p0 0 d1_p0 0 1
 Rcd_p0 cde_p0 cd_p0 1g
 Ccd_p0 cd_p0 0 1
+Ebcd_p0 cdb_p0 0 cd_p0 0 1
 Vc_p0 cg_p0 0 dc 0.6 ac 1
-Xc_p0 cd_p0 cg_p0 cs_p0 vdd sg13_lv_pmos w=3.2u l=0.13u ng=1 m=1 mm_ok=0
+Xc_p0 cdb_p0 cg_p0 csb_p0 vdd sg13_lv_pmos w=3.2u l=0.13u ng=1 m=1 mm_ok=0
 .nodeset v(tail_p1)=0.95 v(d1_p1)=0.3 v(out_p1)=0.3 v(g1_p1)=0.6
 It_p1 vdd tail_p1 dc 2e-05
 Vg2_p1 g2_p1 0 dc 0.6
@@ -171,11 +191,13 @@ Vin_p1 g1_p1 g2_p1 dc 0 ac 1
 Ecs_p1 cse_p1 0 tail_p1 0 1
 Rcs_p1 cse_p1 cs_p1 1g
 Ccs_p1 cs_p1 0 1
+Ebcs_p1 csb_p1 0 cs_p1 0 1
 Ecd_p1 cde_p1 0 d1_p1 0 1
 Rcd_p1 cde_p1 cd_p1 1g
 Ccd_p1 cd_p1 0 1
+Ebcd_p1 cdb_p1 0 cd_p1 0 1
 Vc_p1 cg_p1 0 dc 0.6 ac 1
-Xc_p1 cd_p1 cg_p1 cs_p1 vdd sg13_lv_pmos w=2u l=0.5u ng=1 m=1 mm_ok=0
+Xc_p1 cdb_p1 cg_p1 csb_p1 vdd sg13_lv_pmos w=2u l=0.5u ng=1 m=1 mm_ok=0
 .nodeset v(tail_p2)=0.95 v(d1_p2)=0.3 v(out_p2)=0.3 v(g1_p2)=0.6
 It_p2 vdd tail_p2 dc 2e-05
 Vg2_p2 g2_p2 0 dc 0.6
@@ -187,11 +209,13 @@ Vin_p2 g1_p2 g2_p2 dc 0 ac 1
 Ecs_p2 cse_p2 0 tail_p2 0 1
 Rcs_p2 cse_p2 cs_p2 1g
 Ccs_p2 cs_p2 0 1
+Ebcs_p2 csb_p2 0 cs_p2 0 1
 Ecd_p2 cde_p2 0 d1_p2 0 1
 Rcd_p2 cde_p2 cd_p2 1g
 Ccd_p2 cd_p2 0 1
+Ebcd_p2 cdb_p2 0 cd_p2 0 1
 Vc_p2 cg_p2 0 dc 0.6 ac 1
-Xc_p2 cd_p2 cg_p2 cs_p2 vdd sg13_lv_pmos w=8u l=0.5u ng=1 m=1 mm_ok=0
+Xc_p2 cdb_p2 cg_p2 csb_p2 vdd sg13_lv_pmos w=8u l=0.5u ng=1 m=1 mm_ok=0
 .nodeset v(tail_p3)=0.95 v(d1_p3)=0.3 v(out_p3)=0.3 v(g1_p3)=0.6
 It_p3 vdd tail_p3 dc 2e-05
 Vg2_p3 g2_p3 0 dc 0.6
@@ -203,11 +227,13 @@ Vin_p3 g1_p3 g2_p3 dc 0 ac 1
 Ecs_p3 cse_p3 0 tail_p3 0 1
 Rcs_p3 cse_p3 cs_p3 1g
 Ccs_p3 cs_p3 0 1
+Ebcs_p3 csb_p3 0 cs_p3 0 1
 Ecd_p3 cde_p3 0 d1_p3 0 1
 Rcd_p3 cde_p3 cd_p3 1g
 Ccd_p3 cd_p3 0 1
+Ebcd_p3 cdb_p3 0 cd_p3 0 1
 Vc_p3 cg_p3 0 dc 0.6 ac 1
-Xc_p3 cd_p3 cg_p3 cs_p3 vdd sg13_lv_pmos w=32u l=0.5u ng=4 m=1 mm_ok=0
+Xc_p3 cdb_p3 cg_p3 csb_p3 vdd sg13_lv_pmos w=32u l=0.5u ng=4 m=1 mm_ok=0
 .nodeset v(tail_p4)=0.95 v(d1_p4)=0.3 v(out_p4)=0.3 v(g1_p4)=0.6
 It_p4 vdd tail_p4 dc 2e-05
 Vg2_p4 g2_p4 0 dc 0.6
@@ -219,11 +245,13 @@ Vin_p4 g1_p4 g2_p4 dc 0 ac 1
 Ecs_p4 cse_p4 0 tail_p4 0 1
 Rcs_p4 cse_p4 cs_p4 1g
 Ccs_p4 cs_p4 0 1
+Ebcs_p4 csb_p4 0 cs_p4 0 1
 Ecd_p4 cde_p4 0 d1_p4 0 1
 Rcd_p4 cde_p4 cd_p4 1g
 Ccd_p4 cd_p4 0 1
+Ebcd_p4 cdb_p4 0 cd_p4 0 1
 Vc_p4 cg_p4 0 dc 0.6 ac 1
-Xc_p4 cd_p4 cg_p4 cs_p4 vdd sg13_lv_pmos w=128u l=0.5u ng=13 m=1 mm_ok=0
+Xc_p4 cdb_p4 cg_p4 csb_p4 vdd sg13_lv_pmos w=128u l=0.5u ng=13 m=1 mm_ok=0
 .nodeset v(tail_p5)=0.95 v(d1_p5)=0.3 v(out_p5)=0.3 v(g1_p5)=0.6
 It_p5 vdd tail_p5 dc 2e-05
 Vg2_p5 g2_p5 0 dc 0.6
@@ -235,11 +263,13 @@ Vin_p5 g1_p5 g2_p5 dc 0 ac 1
 Ecs_p5 cse_p5 0 tail_p5 0 1
 Rcs_p5 cse_p5 cs_p5 1g
 Ccs_p5 cs_p5 0 1
+Ebcs_p5 csb_p5 0 cs_p5 0 1
 Ecd_p5 cde_p5 0 d1_p5 0 1
 Rcd_p5 cde_p5 cd_p5 1g
 Ccd_p5 cd_p5 0 1
+Ebcd_p5 cdb_p5 0 cd_p5 0 1
 Vc_p5 cg_p5 0 dc 0.6 ac 1
-Xc_p5 cd_p5 cg_p5 cs_p5 vdd sg13_lv_pmos w=1u l=1u ng=1 m=1 mm_ok=0
+Xc_p5 cdb_p5 cg_p5 csb_p5 vdd sg13_lv_pmos w=1u l=1u ng=1 m=1 mm_ok=0
 .nodeset v(tail_p6)=0.95 v(d1_p6)=0.3 v(out_p6)=0.3 v(g1_p6)=0.6
 It_p6 vdd tail_p6 dc 2e-05
 Vg2_p6 g2_p6 0 dc 0.6
@@ -251,11 +281,13 @@ Vin_p6 g1_p6 g2_p6 dc 0 ac 1
 Ecs_p6 cse_p6 0 tail_p6 0 1
 Rcs_p6 cse_p6 cs_p6 1g
 Ccs_p6 cs_p6 0 1
+Ebcs_p6 csb_p6 0 cs_p6 0 1
 Ecd_p6 cde_p6 0 d1_p6 0 1
 Rcd_p6 cde_p6 cd_p6 1g
 Ccd_p6 cd_p6 0 1
+Ebcd_p6 cdb_p6 0 cd_p6 0 1
 Vc_p6 cg_p6 0 dc 0.6 ac 1
-Xc_p6 cd_p6 cg_p6 cs_p6 vdd sg13_lv_pmos w=4u l=1u ng=1 m=1 mm_ok=0
+Xc_p6 cdb_p6 cg_p6 csb_p6 vdd sg13_lv_pmos w=4u l=1u ng=1 m=1 mm_ok=0
 .nodeset v(tail_p7)=0.95 v(d1_p7)=0.3 v(out_p7)=0.3 v(g1_p7)=0.6
 It_p7 vdd tail_p7 dc 2e-05
 Vg2_p7 g2_p7 0 dc 0.6
@@ -267,11 +299,13 @@ Vin_p7 g1_p7 g2_p7 dc 0 ac 1
 Ecs_p7 cse_p7 0 tail_p7 0 1
 Rcs_p7 cse_p7 cs_p7 1g
 Ccs_p7 cs_p7 0 1
+Ebcs_p7 csb_p7 0 cs_p7 0 1
 Ecd_p7 cde_p7 0 d1_p7 0 1
 Rcd_p7 cde_p7 cd_p7 1g
 Ccd_p7 cd_p7 0 1
+Ebcd_p7 cdb_p7 0 cd_p7 0 1
 Vc_p7 cg_p7 0 dc 0.6 ac 1
-Xc_p7 cd_p7 cg_p7 cs_p7 vdd sg13_lv_pmos w=16u l=1u ng=2 m=1 mm_ok=0
+Xc_p7 cdb_p7 cg_p7 csb_p7 vdd sg13_lv_pmos w=16u l=1u ng=2 m=1 mm_ok=0
 .nodeset v(tail_p8)=0.95 v(d1_p8)=0.3 v(out_p8)=0.3 v(g1_p8)=0.6
 It_p8 vdd tail_p8 dc 2e-05
 Vg2_p8 g2_p8 0 dc 0.6
@@ -283,8 +317,10 @@ Vin_p8 g1_p8 g2_p8 dc 0 ac 1
 Ecs_p8 cse_p8 0 tail_p8 0 1
 Rcs_p8 cse_p8 cs_p8 1g
 Ccs_p8 cs_p8 0 1
+Ebcs_p8 csb_p8 0 cs_p8 0 1
 Ecd_p8 cde_p8 0 d1_p8 0 1
 Rcd_p8 cde_p8 cd_p8 1g
 Ccd_p8 cd_p8 0 1
+Ebcd_p8 cdb_p8 0 cd_p8 0 1
 Vc_p8 cg_p8 0 dc 0.6 ac 1
-Xc_p8 cd_p8 cg_p8 cs_p8 vdd sg13_lv_pmos w=64u l=1u ng=7 m=1 mm_ok=0
+Xc_p8 cdb_p8 cg_p8 csb_p8 vdd sg13_lv_pmos w=64u l=1u ng=7 m=1 mm_ok=0

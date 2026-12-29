@@ -6,6 +6,11 @@
     python3 input-pair-offset/run.py simulate     # prints the record id
     python3 input-pair-offset/run.py simulate <id>  # finish an interrupted run
     python3 input-pair-offset/run.py report <id>  # record from the stored data
+    python3 input-pair-offset/run.py revise <id>  # rerun the local decks into a new
+                                                  # record that reuses <id>'s samples
+
+A finished record is never rewritten: ``simulate <id>`` refuses it and
+``report <id>`` only checks that the stored data still reproduce it.
 
 The Monte Carlo runs go through ``klt sim`` on the backend the host selects
 (``KLT_SIM_BACKEND``). The two mismatch-off decks are one operating condition
@@ -14,6 +19,7 @@ each and run in local ngspice.
 
 import json
 import math
+import os
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -52,20 +58,94 @@ def jobs():
 
 
 def write_csv(path: Path, rows: list[dict]) -> None:
+    """Atomic: a CSV under its final name is a completed one."""
     names = sorted(rows[0])
     lines = ["sample," + ",".join(names)]
     lines += [f"{i}," + ",".join(f"{r[n]:.8e}" for n in names) for i, r in enumerate(rows)]
-    path.write_text("\n".join(lines) + "\n")
+    part = path.with_name(path.name + ".part")
+    part.write_text("\n".join(lines) + "\n")
+    os.replace(part, path)
 
 
-def read_csv(path: Path) -> list[dict]:
-    head, *body = path.read_text().splitlines()
-    names = head.split(",")[1:]
-    return [dict(zip(names, map(float, line.split(",")[1:]))) for line in body]
+def read_csv(path: Path, names, n: int) -> list[dict]:
+    """The ``n`` samples of a stored CSV; anything but exactly the expected
+    columns and indices 0 .. n-1, all finite, is refused."""
+    text = path.read_text()
+    head, *body = text.splitlines() or [""]
+    names = sorted(names)
+    if head.split(",") != ["sample", *names] or len(body) != n or not text.endswith("\n"):
+        raise SystemExit(f"{path}: expected columns of the bench and {n} rows, "
+                         f"found {len(body)} rows")
+    rows = []
+    for i, line in enumerate(body):
+        index, *values = line.split(",")
+        row = dict(zip(names, map(float, values)))
+        if index != str(i) or len(values) != len(names) or not all(
+                map(math.isfinite, row.values())):
+            raise SystemExit(f"{path}: bad row {i}")
+        rows.append(row)
+    return rows
+
+
+def load_job(mc: Path, job, names) -> dict[str, list[dict]]:
+    """A stored run, checked against the parameters ``jobs()`` asks for."""
+    tag, _, corners, temp, n, seed = job
+    request = json.loads((mc / f"{tag}.request.json").read_text())
+    found = (request["monte_carlo"], request["corners"]["temperature_c"],
+             [p["name"] for p in request["corners"]["process"]],
+             sorted(m["name"] for m in request["measurements"]),
+             f".param vdd_val={VDD!r}" in (mc / f"{tag}.spice").read_text().splitlines())
+    wanted = ({"n": n, "seed": seed, "vary": "mismatch"}, [temp], corners, sorted(names), True)
+    if found != wanted:
+        raise SystemExit(f"{mc / tag}: stored run parameters differ from the bench's")
+    return {c: read_csv(mc / f"{tag}.{c}.csv", names, n) for c in corners}
+
+
+def check_loop(runs: dict) -> tuple[float, float]:
+    """Largest loop residual and |offset| over every sample of every run; a
+    sample whose loop did not balance, or sat at its limit, is refused."""
+    values = [(k, abs(v)) for by_corner in runs.values() for rows in by_corner.values()
+              for r in rows for k, v in r.items()]
+    worst_res = max(v for k, v in values if k.startswith("res_"))
+    worst_vos = max(v for k, v in values if k.startswith("vos_"))
+    if worst_res > 1e-3 or worst_vos > 0.9 * bench.LOOP_LIMIT_V:
+        raise SystemExit(f"loop not balanced: {worst_res=} {worst_vos=}")
+    return worst_res, worst_vos
+
+
+def record_path(record_id: str) -> Path:
+    return HERE / "records" / f"{record_id}.md"
+
+
+def check_unfinished(record_id: str) -> None:
+    bundle = HERE / "corners" / record_id
+    if record_path(record_id).exists() or not (bundle / report.INCOMPLETE_MARKER).is_file():
+        raise SystemExit(f"{record_id}: not an unfinished bundle; finalized evidence "
+                         "is not resumed")
+
+
+LOCAL_DECKS = ("deterministic", "systematic",
+               *(f"control-{key}" for key in bench.CONTROLS))
+
+
+def run_local(name: str, tb, pdk, bundle: Path, work: Path) -> None:
+    result = runner.run_point(tb, pdk, PvtPoint(CORNERS["tt"], 27.0, VDD, 0),
+                              work / name, timeout_s=900, log_dir=bundle / name)
+    if result.status != "ok":
+        raise SystemExit(f"{name}: {result.status}: {result.message}")
+    (bundle / f"{name}.json").write_text(json.dumps(result.measurements, indent=1) + "\n")
+
+
+def environment(pdk, git: dict) -> dict:
+    return {"git": git, "ngspice_local": runner.ngspice_version(),
+            "pdk": {k: v for k, v in pdk.provenance().items() if k != "path"}}
 
 
 def simulate(resume: str | None = None) -> str:
-    """Monte Carlo runs already stored in a resumed bundle are not repeated."""
+    """Monte Carlo runs already stored in an unfinished bundle are verified and
+    not repeated."""
+    if resume:
+        check_unfinished(resume)
     pdk = find_pdk()
     pdk.check_osdi()
     git = report.git_provenance(REPO_ROOT)
@@ -78,7 +158,7 @@ def simulate(resume: str | None = None) -> str:
     else:
         record_id, bundle = report.reserve_record_id(REPO_ROOT, HERE, git=git)
     work = HERE / "_build" / record_id
-    names = sorted({j[1] for j in jobs()} | {"deterministic", "systematic"})
+    names = sorted({j[1] for j in jobs()} | set(LOCAL_DECKS))
     benches = {}
     for name in names:
         frozen = bundle / "frozen" / name
@@ -86,15 +166,9 @@ def simulate(resume: str | None = None) -> str:
         if not resume:
             testbench.freeze(benches[name], frozen)
 
-    meta = {"git": git, "ngspice_local": runner.ngspice_version(),
-            "pdk": {k: v for k, v in pdk.provenance().items() if k != "path"},
-            "runs": {}}
-    for name in ("deterministic", "systematic"):
-        result = runner.run_point(benches[name], pdk, PvtPoint(CORNERS["tt"], 27.0, VDD, 0),
-                                  work / name, timeout_s=900, log_dir=bundle / name)
-        if result.status != "ok":
-            raise SystemExit(f"{name}: {result.status}: {result.message}")
-        (bundle / f"{name}.json").write_text(json.dumps(result.measurements, indent=1) + "\n")
+    meta = {**environment(pdk, git), "runs": {}}
+    for name in LOCAL_DECKS:
+        run_local(name, benches[name], pdk, bundle, work)
 
     def one(job):
         tag, name, corners, temp, n, seed = job
@@ -114,6 +188,7 @@ def simulate(resume: str | None = None) -> str:
                     print(f"{tag}: no capacity, attempt {attempt}", flush=True)
             for corner, rows in samples.items():
                 write_csv(mc / f"{tag}.{corner}.csv", rows)
+        load_job(mc, job, benches[name].measure)
         env = json.loads(envelope.read_text()).get("environment") or {}
         print(f"{tag}: done", flush=True)
         return tag, {"corners": corners, "temp_c": temp, "n": n, "seed": seed,
@@ -122,6 +197,33 @@ def simulate(resume: str | None = None) -> str:
 
     with ThreadPoolExecutor(max_workers=4) as pool:
         meta["runs"] = dict(pool.map(one, list(jobs())))
+    (bundle / "meta.json").write_text(json.dumps(meta, indent=1) + "\n")
+    return record_id
+
+
+def revise(source: str) -> str:
+    """A new bundle: the local decks run again, the Monte Carlo samples are
+    read from ``source``, which is not touched."""
+    old = HERE / "corners" / source
+    old_meta = json.loads((old / "meta.json").read_text())
+    for name in sorted({j[1] for j in jobs()}):
+        fragment = f"{name}/{name}.spice"
+        if (old / "frozen" / fragment).read_text() != (HERE / "testbench" / fragment).read_text():
+            raise SystemExit(f"{name}: circuit changed since {source}; simulate again")
+    pdk = find_pdk()
+    pdk.check_osdi()
+    git = report.git_provenance(REPO_ROOT)
+    env = environment(pdk, git)
+    if env["pdk"]["input_sha256"] != old_meta["pdk"]["input_sha256"]:
+        raise SystemExit(f"PDK inputs differ from {source}'s; simulate again")
+    record_id, bundle = report.reserve_record_id(REPO_ROOT, HERE, git=git)
+    for name in LOCAL_DECKS:
+        tb = testbench.load(HERE / "testbench" / name)
+        testbench.freeze(tb, bundle / "frozen" / name)
+        run_local(name, tb, pdk, bundle, HERE / "_build" / record_id)
+        print(f"{name}: done", file=sys.stderr, flush=True)
+    meta = {**env, "runs": old_meta["runs"], "mc_source": source,
+            "mc_commit": old_meta["git"]["commit"]}
     (bundle / "meta.json").write_text(json.dumps(meta, indent=1) + "\n")
     return record_id
 
@@ -159,19 +261,63 @@ def table(head: list[str], rows: list[list[str]]) -> list[str]:
             *("| " + " | ".join(r) + " |" for r in rows), ""]
 
 
+def superseding(source: str, det: dict, keys) -> list[str]:
+    old = json.loads((HERE / "corners" / source / "deterministic.json").read_text())
+    rows = [size_cells(f, i) + [f"{old[f'cgg_{f}{i}'] * 1e15:.1f}",
+                                f"{det[f'cgg_{f}{i}'] * 1e15:.1f}"] for f, i in keys]
+    return [f"## Supersedes record {source}", "",
+            "1. Its Cgg column is wrong: the replica device drew its DC current through "
+            "the 1 GΩ bias resistors, which moved its source and drain off the pair's "
+            "voltages. The replica's bias is now buffered and checked.",
+            "2. It attributed all of the systematic offset at k = 1 to Vds. Part of it "
+            "is M6's geometry; see 'What is left at k = 1'.",
+            "3. The stored Monte Carlo samples are now verified (run parameters, sample "
+            "indices, and loop balance in every run including the corner runs) before "
+            "they are reported. The samples themselves are unchanged.", "",
+            *table(["Pair", "W / L µm", "WL µm²", "Cgg fF, superseded", "Cgg fF"], rows)]
+
+
 def size_cells(f: str, i: int) -> list[str]:
     w, l = bench.SIZES[i]
     return [f.upper() + "MOS", f"{w:g} / {l:g}", f"{area(i):.3g}"]
 
 
 def make_report(record_id: str) -> Path:
+    """Write the record of an unfinished bundle; for a finished one, only check
+    that the stored data still give the same text."""
+    out = record_path(record_id)
+    if out.exists():
+        try:
+            text = render(record_id)
+        except (OSError, KeyError) as exc:
+            raise SystemExit(f"{record_id}: finalized by an earlier bench version and "
+                             f"left untouched (cannot replay: {exc!r})")
+        if text != out.read_text():
+            raise SystemExit(f"{record_id}: stored data do not reproduce the finalized "
+                             "record; it was left untouched")
+        return out
+    check_unfinished(record_id)
+    text = render(record_id)
+    out.parent.mkdir(exist_ok=True)
+    with out.open("x") as handle:
+        handle.write(text)
+    report.finalize_bundle(HERE / "corners" / record_id)
+    return out
+
+
+def render(record_id: str) -> str:
     bundle = HERE / "corners" / record_id
     meta = json.loads((bundle / "meta.json").read_text())
     det = json.loads((bundle / "deterministic.json").read_text())
     sysm = json.loads((bundle / "systematic.json").read_text())
-    mc = bundle / "mc"
-    on = {i: read_csv(mc / f"on-{i}.tt_mm.csv") for i in SIZES}
-    off = {i: read_csv(mc / f"off-{i}.tt_mm.csv") for i in OFF_SIZES}
+    source = meta.get("mc_source", record_id)
+    mc = HERE / "corners" / source / "mc"
+    ctl = {key: json.loads((bundle / f"control-{key}.json").read_text())
+           for key in bench.CONTROLS}
+    runs = {job[0]: load_job(mc, job, testbench.load(
+        HERE / "corners" / source / "frozen" / job[1]).measure) for job in jobs()}
+    on = {i: runs[f"on-{i}"]["tt_mm"] for i in SIZES}
+    off = {i: runs[f"off-{i}"]["tt_mm"] for i in OFF_SIZES}
     keys = [(f, i) for f in bench.FLAVOURS for i in SIZES]
 
     def column(rows, name):
@@ -181,13 +327,16 @@ def make_report(record_id: str) -> Path:
           for f, i in keys for v in bench.VARIANTS}
 
     # Validity of every sample: the loop balanced and stayed off its limit.
-    worst_res = max(abs(v) for rows in on.values() for r in rows
-                    for k, v in r.items() if k.startswith("res_"))
-    worst_vos = max(abs(v) for rows in on.values() for r in rows
-                    for k, v in r.items() if k.startswith("vos_"))
-    sys_err = max(abs(v) for k, v in sysm.items() if k.startswith("o2err_"))
-    if worst_res > 1e-3 or worst_vos > 0.9 * bench.LOOP_LIMIT_V or sys_err > 1e-3:
-        raise SystemExit(f"loop not balanced: {worst_res=} {worst_vos=} {sys_err=}")
+    worst_res, worst_vos = check_loop(runs)
+    sys_err = max(abs(v) for d in (sysm, *ctl.values()) for k, v in d.items()
+                  if k.startswith("o2err_"))
+    if sys_err > 1e-3:
+        raise SystemExit(f"loop not balanced: {sys_err=}")
+    # The capacitance replica must sit at the pair's own operating point.
+    replica_err = max(abs(det[f"r{a}_{f}{i}"] - det[f"v{b}_{f}{i}"])
+                      for f, i in keys for a, b in (("cs", "tail"), ("cd", "d1")))
+    if replica_err > 1e-4:
+        raise SystemExit(f"capacitance replica is off its bias point: {replica_err=}")
 
     # Controls.
     off_spread = max(max(column(rows, k)) - min(column(rows, k))
@@ -204,6 +353,7 @@ def make_report(record_id: str) -> Path:
         "Characterisation for issue #5. No spec row is graded: the limits quoted "
         "from PR #7 are **proposed, not ratified**, apply to the whole amplifier, "
         "and ask for every grid point and three input common-mode values.", "",
+        *(superseding(source, det, keys) if source != record_id else []),
         "## Conditions", "",
         f"- Differential pair with mirror load (load W and L equal to the pair's), ideal "
         f"{bench.I_TAIL * 1e6:g} µA tail, VCM {bench.VCM} V, VDD {VDD} V, schematic.",
@@ -308,28 +458,47 @@ def make_report(record_id: str) -> Path:
     L += table(["Pair", "W / L µm", "WL µm²", "A1 V/V"]
                + [h for k in bench.RATIOS.values() for h in (f"Vos k={k:g}", f"ΔV/A1 k={k:g}")],
                rows)
-    at_one = {f: [sysm[f"vos_{f}{i}k10"] for i in SIZES] for f in bench.FLAVOURS}
-    within = [f"{f.upper()}MOS {bench.SIZES[i][0]:g}/{bench.SIZES[i][1]:g}" for f, i in keys
-              if abs(sysm[f"vos_{f}{i}k10"]) <= 1e-3]
-    span = lambda v: f"{min(v) * 1e3:+.2f} to {max(v) * 1e3:+.2f} mV"
+    parts = {"base": lambda f, i: sysm[f"vos_{f}{i}k10"],
+             **{key: (lambda f, i, key=key: ctl[key][f"vos_{f}{i}{key}"])
+                for key in bench.CONTROLS}}
+    span = lambda key, f: (f"{min(parts[key](f, i) for i in SIZES) * 1e3:+.3f} to "
+                           f"{max(parts[key](f, i) for i in SIZES) * 1e3:+.3f} mV")
+    within = lambda key: ", ".join(
+        f"{f.upper()}MOS {bench.SIZES[i][0]:g}/{bench.SIZES[i][1]:g}" for f, i in keys
+        if abs(parts[key](f, i)) <= 1e-3) or "no size"
+    n_units = round(bench.I_STAGE2 / (bench.I_TAIL / 2))
+    L += ["### What is left at k = 1 (mV)", "",
+          f"The table above builds M6 as one device {n_units} times as wide as the mirror "
+          "device, so at k = 1 it differs from the diode-connected load in geometry as "
+          f"well as in Vds. Controls: M6 as {n_units} mirror-sized units, and the "
+          "second-stage output held at the diode node (equal drain-source voltages) "
+          "instead of VDD/2.", ""]
+    L += table(["Pair", "W / L µm", "WL µm²", "wide M6, VDD/2 (table above)",
+                "wide M6, diode node", "unit M6, VDD/2", "unit M6, diode node"],
+               [size_cells(f, i) + [mv(parts[key](f, i)) for key in parts] for f, i in keys])
+    worst_matched = max(abs(parts["ud"](f, i)) for f, i in keys)
     L += ["**Causes**, neither in the input pair:", "",
-          "1. The ratio of second-stage to mirror-load current density (k ≠ 1). It moves "
-          "Vos by millivolts in either direction.",
-          "2. At k = 1, what is left is the second-stage device and the diode-connected load "
-          "having different Vds (channel-length modulation). Range at k = 1: NMOS pair "
-          f"{span(at_one['n'])}, PMOS pair {span(at_one['p'])}.", "",
-          "Within the proposed 1 mV systematic limit at k = 1 (this condition only): "
-          + (", ".join(within) if within else "no size") + ".", "",
+          "1. The ratio of second-stage to mirror-load current density (k ≠ 1).",
+          "2. At k = 1, two separate contributions. **Device geometry** (one wide M6 "
+          "against mirror-sized devices) is what remains with equal Vds (wide M6, diode "
+          f"node): NMOS pair {span('wd', 'n')}, PMOS pair {span('wd', 'p')}. **Vds** "
+          "(channel-length modulation) is what remains with matched geometry (unit M6, "
+          f"VDD/2): NMOS pair {span('uh', 'n')}, PMOS pair {span('uh', 'p')}.",
+          f"3. With both removed (unit M6, diode node) at most {worst_matched * 1e6:.2f} µV "
+          "is left. The two contributions need not add linearly.", "",
+          "Within the proposed 1 mV systematic limit at k = 1 (this condition only), wide "
+          f"M6 at VDD/2: {within('base')}. Unit M6 at VDD/2: {within('uh')}.", "",
           "ΔV/A1 is the small-signal prediction and departs from the simulated value "
           "where ΔV is large (the 1 / 1 µm NMOS pair at k = 2 leaves the range where "
-          "it applies). The tail source is ideal, so tail-mirror ratio error is not "
-          "measured.", ""]
+          "it applies). The k = 0.5 and 2 columns use the wide M6. The tail source is "
+          "ideal, so tail-mirror ratio error is not measured.", ""]
 
     # Sizing table.
     nv = lambda x: f"{x * 1e9:.0f}"
     L += ["## Size table (for #1 and #4)", "",
           "Cgg is one input device's gate capacitance at its bias point (D, S, B AC "
-          "grounded; no Miller multiplication). Noise is input-referred noise of pair "
+          "grounded; no Miller multiplication), from a replica whose source and drain are "
+          f"within {replica_err * 1e6:.1f} µV of the pair's. Noise is input-referred noise of pair "
           "plus load. Offset is from the table above. Tail node is the pair's common "
           "source at VCM 0.6 V: the room an actual tail source gets is this value (NMOS "
           "pair) or VDD minus it (PMOS pair).", ""]
@@ -376,7 +545,7 @@ def make_report(record_id: str) -> Path:
                      mv(base["sigma"]), f"{mv(base['lo'])}–{mv(base['hi'])}"])
         for temp in (-40, 125):
             for corner in ("ss_mm", "ff_mm"):
-                s = stats(column(read_csv(mc / f"corner-{temp}c.{corner}.csv"), tag))
+                s = stats(column(runs[f"corner-{temp}c"][corner], tag))
                 rows.append([f.upper() + "MOS", corner[:2], str(temp), str(N_CORNER),
                              mv(s["mean"]), mv(s["sigma"]), f"{mv(s['lo'])}–{mv(s['hi'])}"])
     L += table(["Pair", "corner", "°C", "N", "mean mV", "σ mV", "CI mV"], rows)
@@ -386,22 +555,21 @@ def make_report(record_id: str) -> Path:
     pdk = meta["pdk"]
     L += ["## Environment and raw data", "",
           f"- Code commit `{meta['git']['commit']}`"
-          + (" (dirty tree)" if meta["git"]["dirty"] else "")
-          + ". The record id carries the commit the run started at; it was resumed after "
-          "fleet capacity refusals, with the same frozen netlists and seeds. The stored "
-          "envelope headers omit klt's per-sample `coverage` and `corner_ids` lists.",
+          + (" (dirty tree)" if meta["git"]["dirty"] else "") + ".",
+          (f"- Monte Carlo samples are those of record {source} (code commit "
+           f"`{meta['mc_commit']}`), verified and not rerun."
+           if source != record_id else "- Monte Carlo samples were run for this record.")
+          + " The stored envelope headers omit klt's per-sample `coverage` and "
+          "`corner_ids` lists.",
           f"- PDK `{pdk['variant']}` at `{pdk['version']}`",
           f"- ngspice, Monte Carlo (from klt): {', '.join(engines)}; "
           f"local decks: {meta['ngspice_local']}",
           f"- Batch jobs: {', '.join(jobids) if jobids else 'none (local backend)'}",
-          f"- `../corners/{record_id}/`: frozen fragments and manifests, per-sample CSV, "
-          "`klt sim` requests and envelope headers (per-sample rows are in the CSV), "
-          "mismatch-off decks and logs, `meta.json` with model-file SHA-256.", ""]
-    out = HERE / "records" / f"{record_id}.md"
-    out.parent.mkdir(exist_ok=True)
-    out.write_text("\n".join(L))
-    report.finalize_bundle(bundle)
-    return out
+          f"- `../corners/{record_id}/`: frozen fragments and manifests, local decks, "
+          "logs and results, `meta.json` with model-file SHA-256.",
+          f"- `../corners/{source}/mc/`: per-sample CSV, `klt sim` requests and envelope "
+          "headers (per-sample rows are in the CSV), netlists.", ""]
+    return "\n".join(L)
 
 
 if __name__ == "__main__":
@@ -409,5 +577,7 @@ if __name__ == "__main__":
         print(simulate(*sys.argv[2:]))
     elif len(sys.argv) == 3 and sys.argv[1] == "report":
         print(make_report(sys.argv[2]))
+    elif len(sys.argv) == 3 and sys.argv[1] == "revise":
+        print(revise(sys.argv[2]))
     else:
         raise SystemExit(__doc__)

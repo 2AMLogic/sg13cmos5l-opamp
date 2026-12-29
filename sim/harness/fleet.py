@@ -11,6 +11,7 @@ the record hashes. The request and klt's envelope are each point's "deck" and
 from __future__ import annotations
 
 import json
+import math
 import os
 import subprocess
 from pathlib import Path
@@ -65,22 +66,31 @@ def build_request(tb, pdk, points, netlist: Path) -> dict:
     }
 
 
-def parse_mc_envelope(envelope: dict, names, n: int) -> dict[str, list[dict]]:
+def parse_mc_envelope(envelope: dict, names, n: int, processes) -> dict[str, list[dict]]:
     """``{corner name: [measurements of sample 0, 1, ...]}``. A Monte Carlo
-    population is all or nothing: a sample that failed, is missing or lacks a
-    measurement raises, so no statistic is taken over survivors."""
-    samples: dict[str, dict[int, dict]] = {}
+    population is all or nothing: exactly one row per requested process and
+    index. A sample that failed, is missing, repeated or unrequested, or lacks
+    a finite measurement raises, so no statistic is taken over survivors."""
+    samples: dict[str, dict[int, dict]] = {name: {} for name in processes}
     for corner in envelope.get("corners") or []:
         values = {m["name"]: float(m["value"]) for m in corner.get("measurements") or []
                   if m.get("value") is not None}
         index = (corner.get("monte_carlo") or {}).get("sample_index")
+        label = f"Monte Carlo sample {corner.get('corner_id')}"
         if corner.get("status") != "pass" or index is None or set(names) - set(values):
-            raise RuntimeError(f"Monte Carlo sample {corner.get('corner_id')}: status "
-                               f"{corner.get('status')!r}, {json.dumps(corner.get('diagnostics'))[:300]}")
-        samples.setdefault(corner["process"], {})[index] = values
-    if not samples or any(sorted(v) != list(range(n)) for v in samples.values()):
+            raise RuntimeError(f"{label}: status {corner.get('status')!r}, "
+                               f"{json.dumps(corner.get('diagnostics'))[:300]}")
+        if not all(math.isfinite(values[name]) for name in names):
+            raise RuntimeError(f"{label}: non-finite measurement")
+        rows = samples.get(corner.get("process"))
+        if rows is None or index not in range(n) or index in rows:
+            raise RuntimeError(f"{label}: unrequested or repeated process/index "
+                               f"{corner.get('process')!r}/{index!r}")
+        rows[index] = values
+    if not samples or any(len(v) != n for v in samples.values()):
         error = (envelope.get("error") or {}).get("message", "")
-        raise RuntimeError(f"Monte Carlo: expected {n} samples per corner. {error}")
+        raise RuntimeError(f"Monte Carlo: expected {n} samples for each of "
+                           f"{', '.join(samples)}. {error}")
     return {name: [v[i] for i in range(n)] for name, v in samples.items()}
 
 
@@ -106,7 +116,8 @@ def run_mc(tb, pdk, points, n: int, seed: int, workdir: Path, log_dir: Path, tag
     header = {k: v for k, v in envelope.items()
               if k not in ("corners", "measurements", "coverage")}
     (log_dir / f"{tag}.envelope.json").write_text(json.dumps(header, indent=1) + "\n")
-    return parse_mc_envelope(envelope, list(tb.measure), n), header
+    return parse_mc_envelope(envelope, list(tb.measure), n,
+                             [p.corner.name for p in points]), header
 
 
 def _submit(pdk, request: Path, workdir: Path, tag: str, extra=()) -> dict:

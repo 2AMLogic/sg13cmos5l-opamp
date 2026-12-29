@@ -1,0 +1,59 @@
+{
+ "name": "control-ud",
+ "netlist": "control-ud.spice",
+ "description": "Input pair with mirror load: offset, capacitance and noise by size.",
+ "claim": "Characterisation of device sizes; no spec row is graded.",
+ "nominal_supply_v": 1.2,
+ "supply_tolerance": 0,
+ "temperatures_c": [
+  27
+ ],
+ "corners": [
+  "tt"
+ ],
+ "analyses": [
+  "op"
+ ],
+ "measure": {
+  "vos_n0ud": "v(g1_n0ud)-v(g2_n0ud)",
+  "o2err_n0ud": "v(o2_n0ud)-v(d1_n0ud)",
+  "vos_n1ud": "v(g1_n1ud)-v(g2_n1ud)",
+  "o2err_n1ud": "v(o2_n1ud)-v(d1_n1ud)",
+  "vos_n2ud": "v(g1_n2ud)-v(g2_n2ud)",
+  "o2err_n2ud": "v(o2_n2ud)-v(d1_n2ud)",
+  "vos_n3ud": "v(g1_n3ud)-v(g2_n3ud)",
+  "o2err_n3ud": "v(o2_n3ud)-v(d1_n3ud)",
+  "vos_n4ud": "v(g1_n4ud)-v(g2_n4ud)",
+  "o2err_n4ud": "v(o2_n4ud)-v(d1_n4ud)",
+  "vos_n5ud": "v(g1_n5ud)-v(g2_n5ud)",
+  "o2err_n5ud": "v(o2_n5ud)-v(d1_n5ud)",
+  "vos_n6ud": "v(g1_n6ud)-v(g2_n6ud)",
+  "o2err_n6ud": "v(o2_n6ud)-v(d1_n6ud)",
+  "vos_n7ud": "v(g1_n7ud)-v(g2_n7ud)",
+  "o2err_n7ud": "v(o2_n7ud)-v(d1_n7ud)",
+  "vos_n8ud": "v(g1_n8ud)-v(g2_n8ud)",
+  "o2err_n8ud": "v(o2_n8ud)-v(d1_n8ud)",
+  "vos_p0ud": "v(g1_p0ud)-v(g2_p0ud)",
+  "o2err_p0ud": "v(o2_p0ud)-v(d1_p0ud)",
+  "vos_p1ud": "v(g1_p1ud)-v(g2_p1ud)",
+  "o2err_p1ud": "v(o2_p1ud)-v(d1_p1ud)",
+  "vos_p2ud": "v(g1_p2ud)-v(g2_p2ud)",
+  "o2err_p2ud": "v(o2_p2ud)-v(d1_p2ud)",
+  "vos_p3ud": "v(g1_p3ud)-v(g2_p3ud)",
+  "o2err_p3ud": "v(o2_p3ud)-v(d1_p3ud)",
+  "vos_p4ud": "v(g1_p4ud)-v(g2_p4ud)",
+  "o2err_p4ud": "v(o2_p4ud)-v(d1_p4ud)",
+  "vos_p5ud": "v(g1_p5ud)-v(g2_p5ud)",
+  "o2err_p5ud": "v(o2_p5ud)-v(d1_p5ud)",
+  "vos_p6ud": "v(g1_p6ud)-v(g2_p6ud)",
+  "o2err_p6ud": "v(o2_p6ud)-v(d1_p6ud)",
+  "vos_p7ud": "v(g1_p7ud)-v(g2_p7ud)",
+  "o2err_p7ud": "v(o2_p7ud)-v(d1_p7ud)",
+  "vos_p8ud": "v(g1_p8ud)-v(g2_p8ud)",
+  "o2err_p8ud": "v(o2_p8ud)-v(d1_p8ud)"
+ },
+ "evidence": {
+  "record_kind": "characterization",
+  "data_provenance": "ngspice, pinned SG13CMOS5L models, schematic"
+ }
+}

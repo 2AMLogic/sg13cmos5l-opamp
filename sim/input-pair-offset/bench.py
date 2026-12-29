@@ -118,6 +118,39 @@ def systematic():
     return lines, ["op"], measure
 
 
+#: Controls at k = 1: (M6 built from mirror-sized units, second-stage output
+#: held at the diode node instead of VDD/2). The baseline, one wide M6 with its
+#: output at VDD/2, is the k10 circuit of systematic().
+CONTROLS = {"wd": (False, True), "uh": (True, False), "ud": (True, True)}
+
+
+def control(key):
+    """Separates M6's geometry from its Vds in the offset left at k = 1."""
+    units, to_diode = CONTROLS[key]
+    lines, measure = header(f"systematic offset control {key}, k = 1"), {}
+    n_units = round(I_STAGE2 / (I_TAIL / 2))
+    for f, i, w, l in circuits():
+        tag = f"{f}{i}{key}"
+        out2 = f"o2_{tag}"
+        lines += stage1(f, tag, w, l, 0, 0)
+        rail = "vdd" if f == "n" else "0"
+        if units:
+            lines += [fet(f"X6_{u}_{tag}", other(f), out2, f"out_{tag}", rail, rail, w, l, 0)
+                      for u in range(n_units)]
+        else:
+            lines.append(fet(f"X6_{tag}", other(f), out2, f"out_{tag}", rail, rail,
+                             w * n_units, l, 0))
+        lines.append(f"I6_{tag} {out2} 0 dc {I_STAGE2:g}" if f == "n"
+                     else f"I6_{tag} vdd {out2} dc {I_STAGE2:g}")
+        target = f"d1_{tag}" if to_diode else f"ref_{tag}"
+        if not to_diode:
+            lines.append(f"Vr_{tag} ref_{tag} 0 dc {{vdd_val/2}}")
+        lines.append(loop(tag, f"v({out2})-v({target})", STAGE2_LOOP_GAIN))
+        measure[f"vos_{tag}"] = f"v(g1_{tag})-v(g2_{tag})"
+        measure[f"o2err_{tag}"] = f"v({out2})-v({target})"
+    return lines, ["op"], measure
+
+
 def deterministic():
     """Gate capacitance, gain, noise and bias point of every size."""
     lines, analyses, measure = header("capacitance, gain, noise, bias"), [], {}
@@ -133,14 +166,18 @@ def deterministic():
         for node, src in (("cs", f"tail_{tag}"), ("cd", f"d1_{tag}")):
             lines += [f"E{node}_{tag} {node}e_{tag} 0 {src} 0 1",
                       f"R{node}_{tag} {node}e_{tag} {node}_{tag} 1g",
-                      f"C{node}_{tag} {node}_{tag} 0 1"]
+                      f"C{node}_{tag} {node}_{tag} 0 1",
+                      # Buffer: the replica's DC current must not flow in R.
+                      f"Eb{node}_{tag} {node}b_{tag} 0 {node}_{tag} 0 1"]
         lines += [f"Vc_{tag} cg_{tag} 0 dc {VCM} ac 1",
-                  fet(f"Xc_{tag}", f, f"cd_{tag}", f"cg_{tag}", f"cs_{tag}", sup, w, l, 0)]
+                  fet(f"Xc_{tag}", f, f"cdb_{tag}", f"cg_{tag}", f"csb_{tag}", sup, w, l, 0)]
     analyses.append("op")
     for f, i, w, l in circuits():
         tag = f"{f}{i}"
         for node in ("tail", "d1", "out"):
             measure[f"v{node}_{tag}"] = f"op1.v({node}_{tag})"
+        for node in ("cs", "cd"):  # the replica's own operating point
+            measure[f"r{node}_{tag}"] = f"op1.v({node}b_{tag})"
         for x, fl in (("x1", f), ("x3", other(f))):
             measure[f"gm{x}_{tag}"] = f"op1.@n.{x}_{tag}.n{MODEL[fl]}[gm]"
     analyses.append("ac lin 1 1meg 1meg")
@@ -165,6 +202,7 @@ def deterministic():
 def main():
     builds = [(f"mc-{state}-{i}", lambda on=state == "on", i=i: mismatch(on, i))
               for state in ("on", "off") for i in range(len(SIZES))]
+    builds += [(f"control-{key}", lambda key=key: control(key)) for key in CONTROLS]
     for name, build in builds + [("systematic", systematic), ("deterministic", deterministic)]:
         lines, analyses, measure = build()
         directory = TB / name
