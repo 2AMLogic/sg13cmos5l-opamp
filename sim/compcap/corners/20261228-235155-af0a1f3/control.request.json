@@ -1,0 +1,90 @@
+{
+ "engine": "ngspice",
+ "netlist": "control.spice",
+ "models": {
+  "pdk": "ihp-sg13cmos5l"
+ },
+ "corners": {
+  "process": [
+   {
+    "name": "tt",
+    "sections": [
+     {
+      "lib": "libs.tech/ngspice/models/cornerCAP.lib",
+      "section": "cap_typ"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerMOSCAP.lib",
+      "section": "moscap_tt"
+     }
+    ]
+   }
+  ],
+  "temperature_c": [
+   -40,
+   27,
+   125
+  ]
+ },
+ "analysis": {
+  "kind": "ac",
+  "args": "dec 1 1meg 100meg"
+ },
+ "measurements": [
+  {
+   "name": "c_moscap_n_fwd_m132",
+   "expr": "-imag(i(va1))[0]/(2*pi*1e+06)"
+  },
+  {
+   "name": "c_moscap_n_fwd_m060",
+   "expr": "-imag(i(va2))[0]/(2*pi*1e+06)"
+  },
+  {
+   "name": "c_moscap_n_fwd_p000",
+   "expr": "-imag(i(va3))[0]/(2*pi*1e+06)"
+  },
+  {
+   "name": "c_moscap_n_fwd_p060",
+   "expr": "-imag(i(va4))[0]/(2*pi*1e+06)"
+  },
+  {
+   "name": "c_moscap_n_fwd_p132",
+   "expr": "-imag(i(va5))[0]/(2*pi*1e+06)"
+  },
+  {
+   "name": "c_moscap_p_fwd_m132",
+   "expr": "-imag(i(va6))[0]/(2*pi*1e+06)"
+  },
+  {
+   "name": "c_moscap_p_fwd_m060",
+   "expr": "-imag(i(va7))[0]/(2*pi*1e+06)"
+  },
+  {
+   "name": "c_moscap_p_fwd_p000",
+   "expr": "-imag(i(va8))[0]/(2*pi*1e+06)"
+  },
+  {
+   "name": "c_moscap_p_fwd_p060",
+   "expr": "-imag(i(va9))[0]/(2*pi*1e+06)"
+  },
+  {
+   "name": "c_moscap_p_fwd_p132",
+   "expr": "-imag(i(va10))[0]/(2*pi*1e+06)"
+  }
+ ],
+ "options": {
+  "timeout_s": 120,
+  "keep_artifacts": false,
+  "stage_model_inputs": true,
+  "osdi_preload": [
+   "/home/ubuntu/GitHub/sg13cmos5l-opamp/.loom/worktrees/issue-3/sim/build/osdi/psp103.osdi",
+   "/home/ubuntu/GitHub/sg13cmos5l-opamp/.loom/worktrees/issue-3/sim/build/osdi/cap_cmomi.osdi",
+   "/home/ubuntu/GitHub/sg13cmos5l-opamp/.loom/worktrees/issue-3/sim/build/osdi/cap_cmomf.osdi"
+  ]
+ },
+ "monte_carlo": {
+  "n": 200,
+  "seed": 1,
+  "vary": "process"
+ }
+}
