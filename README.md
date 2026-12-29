@@ -13,7 +13,7 @@ capacitive loads.
 
 ```
 Area (measured, post-layout): not yet measured
-Design stage: spec
+Design stage: schematic-sim
 ```
 
 <!-- The two fields above are correct as they stand for a repo where nothing is
@@ -32,8 +32,11 @@ Design stage: spec
      — describing what this repo has produced and recorded evidence for, never
      what it is aiming at. One token; not a range, not a hedge, not prose. -->
 
-**Just opened, specification phase.** Nothing is designed yet, nothing has been
-taped out, and nothing has been measured.
+**A first schematic exists and has been simulated for DC gain and rejection
+only.** Nothing has been taped out or laid out as an amplifier, and the targets
+below are still drafts. The topology (folded-cascode first stage, common-source
+second stage) is [proposed, not ratified](spec/decision-records/0003-amplifier-topology.md);
+the record lists what is still open in the circuit.
 
 The nearest existing design is
 [sg13g2-opamp](https://github.com/2AMLogic/sg13g2-opamp), a two-stage amplifier
@@ -44,9 +47,10 @@ its gain, common-mode rejection and supply rejection are too low.
 
 Not here, and what each item waits on:
 
-- **No schematic.** It waits on a topology decision (issue #4) and a
-  compensation capacitor choice (issue #3).
-- **No testbench or simulation result.** They wait on issue #2.
+- **No finished schematic.** `design/opamp_fc.sch` uses an ideal compensation
+  capacitor and resistor; the capacitor choice is issue #3.
+- **No simulation of the other rows.** Bandwidth, phase margin, slew rate, noise,
+  offset and ranges are not verified.
 - **No layout.** It waits on a schematic that meets its targets.
 - **No 3.3 V version.** The draft is 1.2 V only. The bandgap and the regulator
   core that exist on this process use 3.3 V amplifiers of their own, and this
