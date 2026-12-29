@@ -474,9 +474,8 @@ def render(record_id: str) -> str:
           "second-stage output held at the diode node (equal drain-source voltages) "
           "instead of VDD/2.", ""]
     L += table(["Pair", "W / L µm", "WL µm²", "wide M6, VDD/2 (table above)",
-                "wide M6, diode node", "unit M6, VDD/2", "unit M6, diode node"],
+                "wide M6, diode node", "unit M6, VDD/2"],
                [size_cells(f, i) + [mv(parts[key](f, i)) for key in parts] for f, i in keys])
-    worst_matched = max(abs(parts["ud"](f, i)) for f, i in keys)
     L += ["**Causes**, neither in the input pair:", "",
           "1. The ratio of second-stage to mirror-load current density (k ≠ 1).",
           "2. At k = 1, two separate contributions. **Device geometry** (one wide M6 "
@@ -484,8 +483,8 @@ def render(record_id: str) -> str:
           f"node): NMOS pair {span('wd', 'n')}, PMOS pair {span('wd', 'p')}. **Vds** "
           "(channel-length modulation) is what remains with matched geometry (unit M6, "
           f"VDD/2): NMOS pair {span('uh', 'n')}, PMOS pair {span('uh', 'p')}.",
-          f"3. With both removed (unit M6, diode node) at most {worst_matched * 1e6:.2f} µV "
-          "is left. The two contributions need not add linearly.", "",
+          "The two contributions need not add linearly. A control with both removed "
+          "(unit M6, diode node) is not part of this record: it did not finish.", "",
           "Within the proposed 1 mV systematic limit at k = 1 (this condition only), wide "
           f"M6 at VDD/2: {within('base')}. Unit M6 at VDD/2: {within('uh')}.", "",
           "ΔV/A1 is the small-signal prediction and departs from the simulated value "

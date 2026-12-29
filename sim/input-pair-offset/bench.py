@@ -121,7 +121,7 @@ def systematic():
 #: Controls at k = 1: (M6 built from mirror-sized units, second-stage output
 #: held at the diode node instead of VDD/2). The baseline, one wide M6 with its
 #: output at VDD/2, is the k10 circuit of systematic().
-CONTROLS = {"wd": (False, True), "uh": (True, False), "ud": (True, True)}
+CONTROLS = {"wd": (False, True), "uh": (True, False)}
 
 
 def control(key):
@@ -134,8 +134,6 @@ def control(key):
         out2 = f"o2_{tag}"
         lines += stage1(f, tag, w, l, 0, 0)
         rail = "vdd" if f == "n" else "0"
-        if units and to_diode:  # starting guess only, as in stage1
-            lines.append(f".nodeset v({out2})={0.8 if f == 'n' else 0.3}")
         if units:
             lines += [fet(f"X6_{u}_{tag}", other(f), out2, f"out_{tag}", rail, rail, w, l, 0)
                       for u in range(n_units)]
