@@ -168,6 +168,7 @@ def values_by_corner(envelope: dict, names: list[str], expected: int) -> list[di
             raise SystemExit(f"unit {corner.get('corner_id')} status {corner.get('status')}, "
                              f"missing {missing[:3]}: {corner.get('diagnostics')}")
         units.append({"process": corner.get("process"), "temp": corner.get("temperature_c"),
+                      "sample": (corner.get("monte_carlo") or {}).get("sample_index"),
                       "values": {n: float(values[n]) for n in names}})
     if len(units) != expected:
         raise SystemExit(f"expected {expected} units, got {len(units)}: "
@@ -277,8 +278,9 @@ def analyse(pdk, char, mc, control, outdir: Path) -> list[str]:
         w = csv.writer(fh, lineterminator="\n")
         w.writerow(["set", "temp_C", "sample", *names])
         for label, units in (("stat", mc), ("control", control)):
-            for i, u in enumerate(units):
-                w.writerow([label, u["temp"], i % MC_N, *(f"{u['values'][n]:.6e}" for n in names)])
+            for u in units:
+                w.writerow([label, u["temp"], u["sample"],
+                            *(f"{u['values']['c_' + n]:.6e}" for n in names)])
     for name, t, _, v in duts(MC_BIASES, ("fwd",), MOS):
         for T in TEMPS_C:
             xs = [u["values"]["c_" + name] for u in mc if u["temp"] == T]
@@ -360,6 +362,9 @@ def sha(path: Path) -> str:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--from-bundle", metavar="RECORD_ID",
+                    help="write the record from a reserved bundle's saved envelopes "
+                         "(analysis failed after the simulations finished); submits nothing")
     args = ap.parse_args()
 
     pdk = find_pdk(HERE.parent)
@@ -375,13 +380,24 @@ def main() -> int:
 
     git = report.git_provenance(ROOT)
     started = _dt.datetime.now(_dt.timezone.utc)
-    record_id, bundle = report.reserve_record_id(ROOT, HERE, started, git)
-    paths = requests(pdk, bundle)
+    if args.from_bundle:
+        record_id = args.from_bundle
+        bundle = HERE / report.EVIDENCE_DIR / record_id
+        if not (bundle / report.INCOMPLETE_MARKER).is_file():
+            raise SystemExit(f"{record_id} is not an unfinished bundle; records are append-only")
+        paths = {k: bundle / f"{k}.request.json" for k in ("char", "mc", "control")}
+    else:
+        record_id, bundle = report.reserve_record_id(ROOT, HERE, started, git)
+        paths = requests(pdk, bundle)
     units, remote = {}, {}
     for key, path in paths.items():
-        envelope = submit(pdk, path, HERE / "_build" / record_id / key, [])
-        with gzip.GzipFile(bundle / f"{key}.envelope.json.gz", "wb", mtime=0) as fh:
-            fh.write(json.dumps(envelope).encode())
+        saved = bundle / f"{key}.envelope.json.gz"
+        if args.from_bundle:
+            envelope = json.loads(gzip.decompress(saved.read_bytes()))
+        else:
+            envelope = submit(pdk, path, HERE / "_build" / record_id / key, [])
+            with gzip.GzipFile(saved, "wb", mtime=0) as fh:
+                fh.write(json.dumps(envelope).encode())
         names = [m["name"] for m in json.loads(path.read_text())["measurements"]]
         expected = len(TEMPS_C) * (3 if key == "char" else MC_N)
         units[key] = values_by_corner(envelope, names, expected)
@@ -405,6 +421,9 @@ def main() -> int:
     lines += ["", "## Raw evidence", "", f"`sim/compcap/corners/{record_id}/`: netlists, `klt sim` "
               "requests, envelopes (gzip), `char.csv`, `mc.csv`, the bench as run.", "",
               "## Environment", "",
+              *([f"- Simulations submitted at commit {record_id.rsplit('-', 1)[1]}; record written "
+                "afterwards from the saved envelopes (`--from-bundle`). Netlists and requests "
+                "are the submitted ones."] if args.from_bundle else []),
               f"- git: {git['short']} on {git['branch']}{' (dirty tree)' if git['dirty'] else ''}",
               f"- PDK: {pdk.variant} ({pdk.version})"]
     for key, (engine, host, job) in remote.items():
