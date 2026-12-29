@@ -5,8 +5,8 @@
     python3 dc-gain/bench.py       # (re)write the fragment from design/netlist
     python3 dc-gain/run.py         # simulate and write records/<id>.md
 
-One ``klt sim`` request per temperature (five corners; all three supplies are
-in the one deck), through the harness fleet module.
+One ``klt sim`` request of 5 corners x 3 temperatures (../onejob.py); all three
+supplies are in the one deck.
 """
 
 import datetime as dt
@@ -23,7 +23,8 @@ sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE))
 
 import bench  # noqa: E402
-from harness import fleet, testbench  # noqa: E402
+import onejob  # noqa: E402
+from harness import testbench  # noqa: E402
 from harness.corners import build_grid, resolve_corners  # noqa: E402
 from harness.pdk import find_pdk  # noqa: E402
 
@@ -78,28 +79,19 @@ def main() -> None:
     out = HERE / "corners" / record_id
     work = HERE / "_build" / record_id
     points = build_grid(resolve_corners(tb.corners), tb.temperatures_c, [1.2])
-    results = fleet.run_grid(tb, pdk, points, work)
-    failed = [f"{r.point.corner.name}@{r.point.temp_c:g}: {r.message}"
-              for r in results if r.status != "ok"]
-    if failed:
-        raise SystemExit("\n".join(failed))
+    results, header = onejob.run(tb, pdk, points, work)
     out.mkdir(parents=True)
-    raw = {f"{r.point.corner.name}@{r.point.temp_c:g}": r.measurements for r in results}
+    raw = {f"{c}@{t:g}": m for (c, t), m in results.items()}
     (out / "measurements.json.gz").write_bytes(
         gzip.compress(json.dumps(raw, sort_keys=True).encode(), mtime=0))
-    jobs = []
-    for env in sorted(work.glob("*.envelope.json")):
-        data = json.loads(env.read_text())
-        jobs.append(((data.get("environment") or {}).get("remote") or {}).get("job_id", "local"))
-        header = {k: v for k, v in data.items()
-                  if k not in ("corners", "measurements", "coverage")}
-        (out / env.name).write_text(json.dumps(header, indent=1) + "\n")
+    (out / "grid.envelope.json").write_text(json.dumps(header, indent=1) + "\n")
+    jobs = [((header.get("environment") or {}).get("remote") or {}).get("job_id", "local")]
 
     rows = []
-    for r in results:
+    for p in points:
         for s, vdd in bench.SUPPLIES.items():
-            rows.append({"corner": r.point.corner.name, "temp": r.point.temp_c, "vdd": vdd,
-                         **point(r.measurements, s)})
+            rows.append({"corner": p.corner.name, "temp": p.temp_c, "vdd": vdd,
+                         **point(results[(p.corner.name, p.temp_c)], s)})
     worst = min(rows, key=lambda x: x["a0"])
 
     def span(key):

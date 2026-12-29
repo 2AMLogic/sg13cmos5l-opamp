@@ -6,8 +6,8 @@
     python3 gm-id/run.py simulate          # prints the record id
     python3 gm-id/run.py report <id> <sibling.csv> <sibling-commit>
 
-``simulate`` sends one ``klt sim`` request per temperature (five corners each)
-through the harness fleet module. ``report`` writes records/<id>.md from the
+``simulate`` sends the 5 corners x 3 temperatures as one ``klt sim`` request
+(../onejob.py). ``report`` writes records/<id>.md from the
 stored data and compares the 27 C, 0.6 V rows with the SG13G2 sibling's CSV.
 A finished record is never rewritten.
 """
@@ -26,7 +26,8 @@ sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE))
 
 import bench  # noqa: E402
-from harness import fleet, testbench  # noqa: E402
+import onejob  # noqa: E402
+from harness import testbench  # noqa: E402
 from harness.corners import build_grid, resolve_corners  # noqa: E402
 from harness.pdk import find_pdk  # noqa: E402
 
@@ -47,28 +48,20 @@ def simulate() -> None:
     record_id = f"{stamp}-{git('rev-parse', '--short', 'HEAD')}"
     out = HERE / "corners" / record_id
     work = HERE / "_build" / record_id
-    out.mkdir(parents=True)
     points = build_grid(resolve_corners(tb.corners), tb.temperatures_c, [bench.VDD])
-    results = fleet.run_grid(tb, pdk, points, work)
-    failed = [f"{r.point.corner.name}@{r.point.temp_c:g}: {r.message}"
-              for r in results if r.status != "ok"]
-    if failed:
-        raise SystemExit("\n".join(failed))
+    results, header = onejob.run(tb, pdk, points, work)
+    out.mkdir(parents=True)
     rows = []
-    for r in results:
-        m = r.measurements
+    for p in points:
+        m = results[(p.corner.name, p.temp_c)]
         for tag, f, l, c, vgs in bench.devices():
             vds, vsb = bench.CONDITIONS[c]
-            rows.append([f, f"{l:g}", r.point.corner.name, f"{r.point.temp_c:g}",
+            rows.append([f, f"{l:g}", p.corner.name, f"{p.temp_c:g}",
                          f"{vds:g}", f"{vsb:g}", f"{vgs:g}",
                          *(f"{m[f'{q}_{tag}']:.6e}" for q in bench.QUANTITIES)])
     text = "\n".join(",".join(x) for x in [COLUMNS, *rows]) + "\n"
     (out / "gmid.csv.gz").write_bytes(gzip.compress(text.encode(), mtime=0))
-    for env in sorted(work.glob("*.envelope.json")):
-        data = json.loads(env.read_text())
-        header = {k: v for k, v in data.items()
-                  if k not in ("corners", "measurements", "coverage")}
-        (out / env.name).write_text(json.dumps(header, indent=1) + "\n")
+    (out / "grid.envelope.json").write_text(json.dumps(header, indent=1) + "\n")
     print(record_id)
 
 
