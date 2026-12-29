@@ -52,7 +52,7 @@ to settle to 0.1 % before allowing for slewing.
 |---|---|
 | Gain ≥ 60 dB | Static gain error ≈ noise gain / A: 0.1 % at unity gain, 1 % at gain 10. Over a 1 V output excursion at unity gain that is 1 mV |
 | CMRR ≥ 50 dB | 3.2 mV/V referred to the input: ≤ 0.63 mV over the 0.2 V common-mode window |
-| PSRR+ ≥ 50 dB | 3.2 mV/V: ≤ 0.76 mV over the whole 0.24 V supply span |
+| PSRR+ ≥ 50 dB | A local input-referred supply sensitivity of at most 3.2 mV/V at each tested bias. The 0.24 V span gives a budget estimate of about 0.76 mV if the same sensitivity limit holds throughout at fixed input and output biases |
 | Offset, systematic ≤ 1 mV | Same order as the three errors above, so no one of them dominates by design |
 | GBW ≥ 5 MHz | Unity-gain linear time constant 32 ns; 6.9 time constants (0.1 %) is 220 ns |
 | Slew ≥ 5 V/µs | 40 ns for a 0.2 V step; with the line above, about 260 ns, inside 500 ns with room for slower settling near the edges of the range |
@@ -60,6 +60,10 @@ to settle to 0.1 % before allowing for slewing.
 | Noise ≤ 100 µVrms | The largest sine inside the ±0.1 V input window, 0.2 Vpp (70.7 mVrms), then has about 57 dB signal-to-noise over 100 Hz–1 MHz, referred to the input; feedback-network noise is not included |
 | Input range `VDD`/2 ± 0.1 V | The window assumed above. Row 11 qualifies it by sweeping common mode at fixed output bias |
 | Output 0.2 V to `VDD` − 0.2 V | The window assumed above; also the output window of the public 1.2 V gain test condition in §4 |
+
+Row 10 grades the local AC ratio at the three grid supplies. A bound on the
+end-to-end offset change would require evidence for the sensitivity between
+grid points under the stated fixed-bias conditions.
 
 ## 4. Public part data
 

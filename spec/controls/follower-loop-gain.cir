@@ -1,0 +1,56 @@
+Follower return-ratio control for specification rows 4 and 5
+* Run with ngspice -n -b spec/controls/follower-loop-gain.cir.
+* The large input impedance makes series voltage injection valid.
+.subckt test_opamp plus minus out mid
+Ebuffer minus_buffered mid minus mid 1
+Rin minus_buffered minus_filtered 1k
+Cin minus_filtered mid 159.154943p
+Eamp out_internal mid plus minus_filtered 1000
+Rout out_internal out 7.957747Meg
+.ends test_opamp
+
+Vmid mid 0 0.6
+Vforward forward_in mid dc 0 ac 1
+Xforward forward_in mid forward_out mid test_opamp
+Cforward forward_out 0 2p
+
+Vprobe follower_in follower_out dc 0 ac 1
+Xfollower mid follower_in follower_out mid test_opamp
+Cfollower follower_out 0 2p
+
+.control
+op
+if abs(v(follower_out) - 0.6) > 1e-6
+  echo FAIL: follower DC output shifted from 0.6 V
+  quit 1
+end
+
+ac dec 200 1 100Meg
+let forward_gain = v(forward_out)/v(forward_in)
+let return_ratio = -v(follower_out)/v(follower_in)
+let forward_db = db(forward_gain)
+let return_db = db(return_ratio)
+let forward_margin = 180 + 180/pi*cph(forward_gain)
+let return_margin = 180 + 180/pi*cph(return_ratio)
+* Keep a failing sentinel when a measurement cannot find a crossing.
+let forward_ugf = 0
+let forward_pm = 0
+let follower_ugf = 0
+let follower_pm = 0
+meas ac forward_ugf when forward_db=0 fall=1
+meas ac forward_pm find forward_margin when forward_db=0 fall=1
+meas ac follower_ugf when return_db=0 fall=1
+meas ac follower_pm find return_margin when return_db=0 fall=1
+
+if (abs(forward_ugf - 10Meg) > 10k) | (abs(forward_pm - 90.06) > 0.1)
+  echo FAIL: expected the non-inverting forward measurement to pass both limits
+  quit 1
+end
+if (abs(follower_ugf - 3.084Meg) > 10k) | (abs(follower_pm - 18.15) > 0.1)
+  echo FAIL: expected the follower return ratio to fail both limits
+  quit 1
+end
+echo PASS: the follower measurement detects the inverting-path pole
+quit 0
+.endc
+.end

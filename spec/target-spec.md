@@ -28,15 +28,15 @@ amplifiers, which run from 3.3 V.
 | Bias | External reference current, 10 µA nominal, ideal source. A different value needs a decision record. No on-chip bias generator |
 | Input common mode `VCM` | `VDD`/2 unless the row says otherwise |
 | Output operating point | `VOUT` = `VDD`/2 unless the row says otherwise |
-| AC benches | Loop closed at DC only. For AC the loop is broken with the inverting input at AC ground, except where row 9 drives it (§5) |
+| AC benches | Use DC-only feedback to hold the operating point for open-loop measurements, with the row-specific AC excitation in §5. Rows 4–5 use the unity-feedback injection described there |
 | "DC" value | The low-frequency shelf, read at 1 Hz; the bench shows it is flat to within 0.1 dB up to 10 Hz |
 
 The base grid is 45 points (5 × 3 × 3). With resistors it is 135, and with
 both resistors and a three-value metal-metal capacitor sweep it is 405.
 
-**Extracted recheck.** Rerun the electrical tests for rows 1–13 on the extracted
-netlist with parasitics, using the same grid, statistics, bias coverage and
-limits as for the schematic. Row 15 ties those reruns to the layout checks.
+**Extracted recheck.** Rerun the electrical tests for rows 1–13 using the
+parasitic netlist qualified by row 15, with the same grid, statistics, bias
+coverage and limits as for the schematic.
 
 ## 3. Pass rules
 
@@ -64,8 +64,8 @@ signoff. Source tags: **[use]** = derived from intended use in decision record
 | 1 | Supply voltage | All rows met over 1.08–1.32 V | — | 3.3 V version, not opened | C | §1; [use] |
 | 2 | Load | All rows met with 2 pF, no resistive load | — | — | C | [use]; same load as the sibling blocks |
 | 3 | Open-loop DC gain | ≥ 60 dB | ≥ 63 dB | ≥ 70 dB | C | [use], [part] |
-| 4 | Gain-bandwidth (0 dB crossing) | ≥ 5 MHz | ≥ 5.5 MHz | — | C | [use] |
-| 5 | Phase margin | ≥ 60° | ≥ 65° | — | C | [use] |
+| 4 | Gain-bandwidth (unity-feedback 0 dB crossover) | ≥ 5 MHz | ≥ 5.5 MHz | — | C | [use] |
+| 5 | Phase margin in unity feedback | ≥ 60° | ≥ 65° | — | C | [use] |
 | 6 | Slew rate, slower edge | ≥ 5 V/µs | ≥ 5.5 V/µs | — | C | [use] |
 | 7 | Input noise, integrated 100 Hz–1 MHz | ≤ 100 µVrms | ≤ 90 µVrms | — | C | [use] |
 | 8a | Input offset, systematic, \|Vos\| with mismatch off | ≤ 1 mV | ≤ 0.5 mV | — | C | [use] |
@@ -76,7 +76,7 @@ signoff. Source tags: **[use]** = derived from intended use in decision record
 | 12 | Output voltage range | Incremental open-loop gain ≥ 54 dB throughout 0.2 V to `VDD` − 0.2 V | Incremental gain ≥ 57 dB at the ends | 0.1 V to `VDD` − 0.1 V | C | [use], [part] |
 | 13 | Supply current, reference included | ≤ 120 µA | ≤ 108 µA | ≤ 85 µA | C | [part] |
 | 14 | Area | **OPEN** | — | — | P | see §6 |
-| 15 | Signoff | DRC clean, LVS match, rows 1–13 met on the extracted netlist | — | — | P | practice of the sibling blocks |
+| 15 | Signoff | Clean curated DRC with documented coverage, matching LVS, and rows 1–13 met on the parasitic netlist from the same layout revision | — | — | P | practice of the sibling blocks |
 
 ### Intervals
 
@@ -95,22 +95,51 @@ while the individual inputs swing outside that interval.
 | # | Measurement |
 |---|---|
 | 1, 2 | No bench of their own. Met when rows 3–13 are met on the grid of §2 |
-| 3 | AC, differential gain at the DC shelf |
-| 4, 5 | AC, loop gain into 2 pF; frequency and phase margin where the gain is 0 dB |
+| 3 | AC, non-inverting forward gain at the DC shelf, with the inverting input held at AC ground |
+| 4, 5 | AC, unity-feedback return ratio into 2 pF, using the follower hookup below |
 | 6 | Unity-gain step between `VDD`/2 − 0.1 V and `VDD`/2 + 0.1 V, with an input edge of 1 ns; and an open-loop drive of ±0.3 V per input in antiphase. The graded figure is from the overdriven drive: output slope between 30 % and 70 % of `VDD`, worse of the two edges. The unity-gain step is reported (overshoot and settling to 0.1 %), not graded |
-| 7 | Noise analysis, input-referred, integrated 100 Hz–1 MHz; spot values at 100 Hz, 1 kHz, 1 MHz reported |
+| 7 | Noise analysis with row 3's input hookup, input-referred, integrated 100 Hz–1 MHz. Report spot values at 100 Hz, 1 kHz and 1 MHz |
 | 8a | DC, mismatch off. Servo the differential input so `VOUT` stays at `VDD`/2 as the input common mode is swept per row 11. The required differential input is Vos |
 | 8b | Same bias and offset measurement as 8a, with mismatch enabled as described below. N ≥ 300 valid draws per grid point and `VCM`, with a fixed recorded seed. Report mean and sample σ of Vos, the count with \|Vos\| > 7 mV and the 95 % confidence interval on σ. Zero σ at any evaluated bias fails. A normal population with \|mean\| + 3σ ≤ 7 mV would have at least 99.73 % of offsets within ±7 mV. Report the distribution check for the sampled offsets |
 | 9 | Same Monte Carlo draw as 8b, with the same sections, flag and nonzero-spread control. Both AC gains of a sample are taken at one DC operating point with the same device parameters (no redraw between them). Adm: differential drive, +0.5 V AC on the non-inverting input and −0.5 V on the inverting input. Acm: 1 V AC, equal and in phase, on both inputs. Per sample, r = \|Acm/Adm\| (linear). CMRR₃σ = −20·log10(mean(r) + 3·σ(r)), computed in linear units, never by averaging dB. Also report the mismatch-off value (deterministic sections) and the worst sample |
-| 10 | AC on `VDD`, mismatch off; Adm/Avdd at the DC shelf. The reference source is ideal, so this excludes the reference's own supply sensitivity. PSRR− is not specified (§6) |
-| 11 | Sweep `VCM` over the full interval at each §2 grid point and grade the worst value of each of rows 3, 8a, 8b and 9. See the sweep and refinement requirements below. Rows 4–6 use mid-supply bias |
+| 10 | At each grid point and with mismatch off, measure differential gain Adm with row 9's differential excitation. At the same DC bias, apply 1 V AC to `VDD` with both inputs at AC ground to measure Avdd. Grade 20·log10 of the magnitude of Adm/Avdd at the DC shelf. This is local supply sensitivity at each bias with the ideal reference. PSRR− is not specified (§6) |
+| 11 | Sweep `VCM` over the full interval at each §2 grid point and grade the worst value of each of rows 3, 8a, 8b and 9. See the sweep and refinement requirements below. Rows 4–6 use their mid-supply setups |
 | 12 | DC sweep of `VOUT` with `VCM` = `VDD`/2. Require incremental open-loop gain ≥ 54 dB at every point from 0.2 V to `VDD` − 0.2 V. This is about half the linear gain at the row 3 limit |
 | 13 | DC current from `VDD`, including the 10 µA reference branch, at the operating point of §2 |
 | 14 | OPEN |
-| 15 | Commit the clean `klt drc --deck sg13cmos5l` report, the `klt lvs` match to the reference schematic, and the `klt extract` netlist for the same amplifier layout revision. Commit the rows 1–13 results from that extracted netlist and identify the layout revision and netlist in the evidence |
+| 15 | Commit the DRC, LVS and parasitic extraction evidence below for the same amplifier layout revision, together with the rows 1–13 results |
 
 Each result is an append-only record naming the netlist, PDK commit, tool
 versions and seeds.
+
+### Unity-feedback return ratio (rows 4 and 5)
+
+Connect the output back to the inverting input as a unity-gain follower and
+keep the 2 pF load at the output. Set the non-inverting DC input so the
+follower sits at `VOUT = VDD/2`, and hold it at AC ground. Inject in the
+feedback connection while preserving the follower's DC operating point and the
+loading on both sides of the injection point.
+
+For series voltage injection, place a 0 V DC, 1 V AC source between the output
+and the inverting input. Compute the complex return ratio
+`T = -V(out)/V(inv)` from the AC voltages on the two sides of the source.
+Use this voltage-only method if the output-side impedance is low relative to
+the input-side impedance and reverse transmission is negligible around
+crossover. Document that condition, or use a combined voltage and current
+injection measurement at the same connection.
+
+Report the first downward 0 dB crossover of `T` for row 4 and
+`180° + phase(T)` there for row 5, using unwrapped phase referenced to
+negative feedback at low frequency. If there are multiple crossings, report
+them all and grade the lowest phase margin. Use this method on the schematic
+and extracted circuits.
+
+The [follower control](controls/follower-loop-gain.cir) uses a 10 kHz output
+pole and a 1 MHz pole in the inverting path. Run it with
+`ngspice -n -b spec/controls/follower-loop-gain.cir`. The non-inverting forward
+response crosses at 10.00 MHz with 90.06° of apparent phase margin. The
+follower's return ratio crosses at 3.084 MHz with 18.15° of phase margin and
+fails both limits.
 
 ### Common-mode sweep (row 11)
 
@@ -148,6 +177,25 @@ same model sections and device flags to show nonzero spread for each enabled
 device family. These requirements apply to the schematic and extracted
 netlists.
 
+### Physical signoff evidence (row 15)
+
+- Commit the clean JSON report from
+  `klt drc --deck sg13cmos5l --engine curated --format json <layout>` and the
+  `klt lvs` report matching the reference schematic. A DRC pass requires
+  applicable rules to have run and covers only the rules checked by the
+  curated deck. Record the deck revision and use the report's `coverage`
+  block to identify checked and skipped rules and layout layers without rules.
+- Commit the JSON report and the SPICE netlist from
+  `klt extract --deck sg13cmos5l --pdk ihp-sg13cmos5l --parasitics --format json -o <netlist> <layout>`.
+  Use the pinned PDK for device model binding. Require a populated
+  `parasitics.nets` list and verify that the emitted netlist contains the
+  corresponding interconnect R/C elements. If either check is missing, the
+  electrical recheck stays pending.
+- Identify the same layout revision in all three reports. Verify the emitted
+  netlist against the extraction report's `netlist_sha256` and record that
+  hash in the rows 1–13 results. Record any simulator preparation and retain
+  the extracted interconnect R/C in the simulated circuit.
+
 ## 6. Open items
 
 Keep the limits proposed until the supporting evidence is available. Record
@@ -158,7 +206,7 @@ a decision record.
 |---|---|
 | Electrical performance (rows 1–13) | A sized amplifier netlist (#4, #6) and reproducible, PDK-pinned testbenches with results over the full grid. The #2 smoke run establishes model loading. The #5 input-pair study guides sizing. Whole-amplifier offset and CMRR still need paired-draw results, spread controls and per-bias statistics from §5 |
 | Area (row 14) | A capacitor choice with its area per pF (#3), device sizes informed by #4 and #5, and a floorplan with the amplifier bounding box |
-| Physical signoff (row 15) | An amplifier layout with clean DRC, matching LVS and extracted-grid results from the same revision |
+| Physical signoff (row 15) | An amplifier layout with clean curated DRC and recorded coverage, matching LVS, an interconnect parasitic extraction report and netlist, and extracted-grid results from that netlist |
 | MOS capacitor sweep | Only if #3 picks a MOS capacitor. #3's bias-dependent statistical characterization must supply the spread, and a decision record must set how it enters the schematic and extracted grids. Until then, rows that depend on the capacitor cannot pass with a MOS capacitor |
 | PSRR− | No intended use has set a figure: the supply here is one rail against ground. Needs a consumer with a ground-noise requirement |
 | AC CMRR and PSRR | No consumer bandwidth requirement. Reported at 1 kHz, 100 kHz and 1 MHz, not graded |

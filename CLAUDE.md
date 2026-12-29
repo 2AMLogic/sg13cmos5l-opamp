@@ -61,8 +61,10 @@ Known before the first run:
   resistor and capacitor libraries, which are separate files on this PDK.
 - `sim/harness` does not load the compiled (OSDI) device models. Without
   `psp103.osdi` every transistor is an unknown model.
-- Break the feedback loop with the inverting input at AC ground. The sibling
-  left it floating, and had to replace its gain and supply-rejection records.
+- Hold the inverting input at AC ground for non-inverting forward gain. Use
+  the return-ratio hookup in [the target specification](spec/target-spec.md#unity-feedback-return-ratio-rows-4-and-5)
+  for follower bandwidth and phase margin, and the row-specific excitations
+  for rejection.
 - Transistor mismatch is off by default at the pinned PDK commit. Set `mm_ok=1`
   on each transistor card, or a Monte Carlo run shows zero spread.
 

@@ -82,8 +82,8 @@ measure and grade them.
 | Supply | 1.2 V ±10 % (1.08–1.32 V) | 3.3 V version, not opened |
 | Load | 2 pF, no resistive load | — |
 | Open-loop DC gain | ≥ 60 dB | ≥ 70 dB |
-| Gain-bandwidth | ≥ 5 MHz | — |
-| Phase margin | ≥ 60° | — |
+| Gain-bandwidth, unity-feedback crossover | ≥ 5 MHz | — |
+| Phase margin in unity feedback | ≥ 60° | — |
 | Slew rate, slower edge | ≥ 5 V/µs | — |
 | Input-referred noise, 100 Hz–1 MHz | ≤ 100 µVrms | — |
 | Input-referred offset | ≤ 1 mV systematic; \|mean\| + 3σ ≤ 7 mV with mismatch | ≤ 2.25 mV (3σ) |
@@ -93,7 +93,7 @@ measure and grade them.
 | Output range | incremental open-loop gain ≥ 54 dB throughout 0.2 V to `VDD` − 0.2 V | 0.1 V to `VDD` − 0.1 V |
 | Supply current, 10 µA bias reference included | ≤ 120 µA (144 µW at 1.2 V) | ≤ 85 µA |
 | Area | OPEN | — |
-| Signoff | Clean DRC, matching LVS and passing extracted electrical rechecks from the same layout revision | — |
+| Signoff | Clean curated DRC with recorded coverage, matching LVS and passing electrical rechecks on the interconnect-parasitic netlist from the same layout revision | — |
 
 The electrical grid uses −40, 27 and 125 °C, five MOS corners and three
 supplies, plus the three resistor corners wherever a resistor is in the signal
