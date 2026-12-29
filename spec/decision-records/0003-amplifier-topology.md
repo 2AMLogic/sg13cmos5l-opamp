@@ -110,9 +110,15 @@ other row, and the 70 dB gain stretch is not met at ff, 125 °C.
 
 These are findings, not results against a spec row.
 
-- **A cascode leaves saturation when hot.** M7C is 145 mV below its model Vdsat
-  at ff, 125 °C (negative at most 125 °C points). Gain stays above 69 dB, but
-  the NMOS cascode bias (`MBNC`) needs rework.
+- **Cascodes leave saturation, and not only when hot.** M7C is below its model
+  Vdsat at every 125 °C point and also at 27 °C at `ff` (−30 mV) and `fs`
+  (−13 mV), at all three supplies; its lowest is −146 mV at `ff`, 125 °C. M8C
+  is also below Vdsat at every 125 °C point (down to −94 mV at `ff`), and M7 by
+  up to 10 mV at `ff`, 125 °C (under 1 mV at `fs`). The record's table names
+  only the lowest device per point; the others are in its
+  `measurements.json.gz`. Gain stays above 69 dB, but the NMOS cascode bias
+  (`MBNC`) needs rework, and M8C's bias needs checking, before any row is
+  ratified.
 - **Phase margin is 48° to 72°** with the placeholder Cc = 2.5 pF and
   Rz = 3.5 kΩ, below the draft 60° at hot points. Compensation is not designed
   here; the capacitor is DR-0002's subject.
