@@ -200,10 +200,11 @@ def extracted_parasitics(cell: str) -> dict:
     """Net-to-substrate capacitance (F) from the committed klt extraction."""
     path = ROOT / "layout" / "compcap" / f"parasitics-{cell}.cir"
     text = path.read_text()
-    caps = [float(x) for x in re.findall(r"^C_\d+ \S+ vsubs (\S+)$", text, re.M)]
-    if len(caps) != 2:
-        raise SystemExit(f"{path}: expected two substrate capacitors, found {len(caps)}")
-    return {"file": path.relative_to(ROOT).as_posix(), "f": caps}
+    found = dict(re.findall(r"^C(PLUS|MINUS) \S+ vsubs (\S+)$", text, re.M))
+    if set(found) != {"PLUS", "MINUS"}:
+        raise SystemExit(f"{path}: expected PLUS and MINUS substrate capacitors, found {sorted(found)}")
+    return {"file": path.relative_to(ROOT).as_posix(),
+            "f": [float(found["PLUS"]), float(found["MINUS"])]}
 
 
 def fF(x: float) -> str:
