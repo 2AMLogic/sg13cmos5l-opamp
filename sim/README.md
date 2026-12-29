@@ -45,6 +45,18 @@ The harness exits before simulating on a wrong or unprovable PDK revision
 (`PDK_REVISION_MISMATCH`, `PDK_REVISION_UNKNOWN`), a missing sibling
 (`SIBLING_MISSING`), missing models (`OSDI_MISSING`) or an old ngspice.
 
+## Input-pair offset (Monte Carlo)
+
+`input-pair-offset/` measures the offset of a differential pair with its mirror
+load by device size. `bench.py` writes the fragments, `run.py simulate` runs
+them and `run.py report <id>` writes `records/<id>.md` from the stored data
+(see the docstring of `run.py`). A
+finished record is read-only; `run.py revise <id>` reruns the local decks into a
+new record that reuses `<id>`'s verified samples. The loop source is limited to ±0.2 V: an
+unlimited ideal source has spurious latched solutions. Monte Carlo goes through
+`harness.fleet.run_mc`, which refuses a population with a failed, missing,
+repeated, unrequested or non-finite sample. It needs `mm_ok=1` on each device and a `mos_*_mismatch` section.
+
 ## Shared workers
 
 When `KLT_SIM_BACKEND` is set to a remote backend, a grid of more than one point
