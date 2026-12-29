@@ -50,10 +50,12 @@ The harness exits before simulating on a wrong or unprovable PDK revision
 `input-pair-offset/` measures the offset of a differential pair with its mirror
 load by device size. `bench.py` writes the fragments, `run.py simulate` runs
 them and `run.py report <id>` writes `records/<id>.md` from the stored data
-(see the docstring of `run.py`). The loop source is limited to ±0.2 V: an
+(see the docstring of `run.py`). A
+finished record is read-only; `run.py revise <id>` reruns the local decks into a
+new record that reuses `<id>`'s verified samples. The loop source is limited to ±0.2 V: an
 unlimited ideal source has spurious latched solutions. Monte Carlo goes through
-`harness.fleet.run_mc`, which refuses a population with a failed or missing
-sample. It needs `mm_ok=1` on each device and a `mos_*_mismatch` section.
+`harness.fleet.run_mc`, which refuses a population with a failed, missing,
+repeated, unrequested or non-finite sample. It needs `mm_ok=1` on each device and a `mos_*_mismatch` section.
 
 ## Shared workers
 

@@ -134,6 +134,8 @@ def control(key):
         out2 = f"o2_{tag}"
         lines += stage1(f, tag, w, l, 0, 0)
         rail = "vdd" if f == "n" else "0"
+        if units and to_diode:  # starting guess only, as in stage1
+            lines.append(f".nodeset v({out2})={0.8 if f == 'n' else 0.3}")
         if units:
             lines += [fet(f"X6_{u}_{tag}", other(f), out2, f"out_{tag}", rail, rail, w, l, 0)
                       for u in range(n_units)]
