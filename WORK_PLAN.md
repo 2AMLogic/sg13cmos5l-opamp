@@ -7,12 +7,11 @@ The body reflects the labels at the generated timestamp. See GitHub for the late
 <!-- Maintained automatically by the Guide triage agent. Manual edits are fine but may be overwritten. -->
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-30T16:56:19Z (snapshot; compare against live labels)_
+_Generated: 2026-12-30T17:02:56Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
 
-- **#7**: spec: propose target specification, 1.2 V first *(held: champion merge-risk hold)*
 - **#10**: Choose the compensation capacitor: cap_cmomi (bench, record, DR 0002 proposed) *(held: champion merge-risk hold)*
 - **#11**: Choose the amplifier topology: folded cascode, with gm/ID data and 45-point DC gain (DR-0003 proposed) *(held: champion merge-risk hold)*
 
@@ -61,7 +60,6 @@ _None._
 
 PRs that passed review (`loom:pr`); unmarked PRs are queued for Champion auto-merge, PRs marked `*(held …)*` are not (the hold decides), and PRs marked `*(draft: not queued)*` are drafts the Champion queue skips.
 
-- **#7**: spec: propose target specification, 1.2 V first *(held: champion merge-risk hold)*
 - **#10**: Choose the compensation capacitor: cap_cmomi (bench, record, DR 0002 proposed) — closes #3 *(held: champion merge-risk hold)*
 - **#11**: Choose the amplifier topology: folded cascode, with gm/ID data and 45-point DC gain (DR-0003 proposed) — closes #4 *(held: champion merge-risk hold)*
 
@@ -87,14 +85,14 @@ _None._
 
 | Bucket | Count |
 |------|-------|
-| Operator merge-risk holds | 3 |
+| Operator merge-risk holds | 2 |
 | Very important | 0 |
 | Important | 4 |
 | Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
 | In Progress (`loom:building`) | 3 |
 | Held, no other bucket | 0 |
 | PRs awaiting review | 0 |
-| Approved PRs awaiting merge | 3 |
+| Approved PRs awaiting merge | 2 |
 | Curated | 4 |
 | Architect / Hermit proposals | 2 |
 | Active epics | 0 |
