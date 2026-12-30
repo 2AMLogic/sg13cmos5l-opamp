@@ -25,6 +25,7 @@ LOOP_LIMIT_V = 0.2
 #: (W um, L um). Gate areas 1/4/16/64 um2 at two lengths, plus the SG13G2
 #: sibling's 3.2 x 0.13 um pair as a reference point.
 SIZES = [(3.2, 0.13)] + [(area / l, l) for l in (0.5, 1.0) for area in (1, 4, 16, 64)]
+OFF_SIZES = (0, 2)  # mismatch-off control: the sibling size and 4 um2, both polarities
 FLAVOURS = ("n", "p")  # input pair NMOS (PMOS load) or PMOS (NMOS load)
 VARIANTS = {"b": (1, 1), "p": (1, 0), "l": (0, 1)}  # mm_ok of (pair, load)
 RATIOS = {"k05": 0.5, "k10": 1.0, "k20": 2.0}       # J(M6) / J(load)
@@ -200,8 +201,8 @@ def deterministic():
 
 
 def main():
-    builds = [(f"mc-{state}-{i}", lambda on=state == "on", i=i: mismatch(on, i))
-              for state in ("on", "off") for i in range(len(SIZES))]
+    builds = [(f"mc-on-{i}", lambda i=i: mismatch(True, i)) for i in range(len(SIZES))]
+    builds += [(f"mc-off-{i}", lambda i=i: mismatch(False, i)) for i in OFF_SIZES]
     builds += [(f"control-{key}", lambda key=key: control(key)) for key in CONTROLS]
     for name, build in builds + [("systematic", systematic), ("deterministic", deterministic)]:
         lines, analyses, measure = build()
