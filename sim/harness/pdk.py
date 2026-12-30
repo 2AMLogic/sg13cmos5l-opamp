@@ -300,8 +300,6 @@ def find_pdk(sim_dir: Path | None = None) -> Pdk:
 
 
 def _search(sim_dir: Path, config: dict) -> Pdk:
-    config = _load_config(sim_dir)
-
     name = _require_config(config, "name", sim_dir)
     model_lib_rel = _require_config(config, "model_lib", sim_dir)
     design_include_rel = config.get("design_include")
