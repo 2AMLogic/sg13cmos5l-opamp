@@ -7,7 +7,7 @@ The body reflects the labels at the generated timestamp. See GitHub for the late
 <!-- Maintained automatically by the Guide triage agent. Manual edits are fine but may be overwritten. -->
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-29T12:07:41Z (snapshot; compare against live labels)_
+_Generated: 2026-12-30T16:56:19Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
@@ -76,7 +76,8 @@ Issues carrying `loom:curated`.
 
 ## Proposed (Architect / Hermit)
 
-- **#12**: Remove 14 unused mismatch-off testbench files from the input-pair offset bench *(hermit)*
+- **#17**: Remove the shared result buffer from local grid runs *(hermit)*
+- **#18**: Construct the resolved PDK once after install validation *(hermit)*
 
 ## Epics
 
@@ -95,6 +96,6 @@ _None._
 | PRs awaiting review | 0 |
 | Approved PRs awaiting merge | 3 |
 | Curated | 4 |
-| Architect / Hermit proposals | 1 |
+| Architect / Hermit proposals | 2 |
 | Active epics | 0 |
 <!-- guide:plan-body:end -->

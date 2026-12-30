@@ -10,6 +10,13 @@ Entries are grouped by date, newest first. Each entry references the merged PR o
 
 ## Entries
 
+### 2026-12-30
+
+- **PR #16**: Generate mismatch-off decks only for the two scheduled control sizes
+- **PR #15**: fix(sim): use one PDK configuration read for each discovery
+- **Issue #12** (closed): Remove 14 unused mismatch-off testbench files from the input-pair offset bench
+- **Issue #14** (closed): Use one PDK configuration read for each discovery
+
 ### 2026-12-29
 
 - **PR #9**: sim: input-pair offset against gate area, with a proven Monte Carlo bench
