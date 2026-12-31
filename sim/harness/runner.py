@@ -94,6 +94,19 @@ def ngspice_version() -> str:
     return out.strip().splitlines()[0] if out.strip() else "unknown"
 
 
+def param_cards(tb: Testbench, point: PvtPoint) -> list[str]:
+    """The ``.param`` cards for one point: the harness-owned PVT parameters,
+    then ``tb.params`` in insertion order. Shared by the local deck and the
+    fleet netlist (fleet.py); stored-data replay matches these lines exactly.
+    """
+    return [
+        f".param vdd_nom={tb.nominal_supply_v!r}",
+        f".param vdd_val={point.vdd!r}",
+        f".param temp_c={point.temp_c!r}",
+        *(f".param {key}={value}" for key, value in tb.params.items()),
+    ]
+
+
 def compose_deck(
     tb: Testbench,
     pdk: Pdk,
@@ -133,12 +146,8 @@ def compose_deck(
         f"* temp={point.temp_c} C  vdd={point.vdd} V  pdk={pdk.variant}@{pdk.version}",
         "",
         "* ---- PVT parameters -------------------------------------------------",
-        f".param vdd_nom={tb.nominal_supply_v!r}",
-        f".param vdd_val={point.vdd!r}",
-        f".param temp_c={point.temp_c!r}",
+        *param_cards(tb, point),
     ]
-    for key, value in tb.params.items():
-        lines.append(f".param {key}={value}")
 
     lines += ["", f"* ---- {pdk.name} models -----------------------------------------------"]
     if pdk.design_include is not None:
