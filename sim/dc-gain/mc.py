@@ -2,6 +2,8 @@
 """Mismatch Monte Carlo of CMRR and PSRR+ on the DC gain bench.
 
     cd sim && python3 dc-gain/mc.py     # simulate and write records/mc-<id>.md
+    cd sim && python3 dc-gain/mc.py --reanalyze <id>
+        # no simulation: a new record from corners/<id>/samples.json.gz
 
 Each amplifier's three responses must come from one mismatch draw. bench.py's
 deck holds a separate amplifier per excitation, so here there are three decks
@@ -20,6 +22,7 @@ import datetime as dt
 import gzip
 import json
 import math
+import statistics
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -90,8 +93,80 @@ def bound_db(ratios: list[float]) -> tuple[float, float]:
     """(median, mean + 3 sigma) rejection in dB from |A_unwanted / Ad|."""
     mean = sum(ratios) / len(ratios)
     sd = math.sqrt(sum((r - mean) ** 2 for r in ratios) / (len(ratios) - 1))
-    return (-20 * math.log10(sorted(ratios)[len(ratios) // 2]),
+    return (-20 * math.log10(statistics.median(ratios)),
             -20 * math.log10(mean + 3 * sd))
+
+
+def summarize(data: dict[str, list[dict]]) -> tuple[list[str], list[str], tuple]:
+    """Paired samples per ``corner@temp`` -> the record's result section, its
+    table, and the two worst bounds."""
+    rows = []
+    for key, samples in data.items():
+        corner, temp = key.split("@")
+        for s, vdd in bench.SUPPLIES.items():
+            cm = bound_db([x[f"ac_{s}"] / x[f"ad_{s}"] for x in samples])
+            ps = bound_db([x[f"av_{s}"] / x[f"ad_{s}"] for x in samples])
+            gain = [20 * math.log10(x[f"ad_{s}"]) for x in samples]
+            rows.append((corner, float(temp), vdd, min(gain), *cm, *ps))
+    low_gain = min(rows, key=lambda r: r[3])
+    low_cm = min(rows, key=lambda r: r[5])
+    low_ps = min(rows, key=lambda r: r[7])
+
+    def where(r):
+        return f"{r[0]}, {r[1]:g} °C, {r[2]} V"
+
+    result = [
+        "## Result", "",
+        f"- CMRR, mean + 3σ bound, worst of {len(rows)} points: **{low_cm[5]:.2f} dB** "
+        f"({where(low_cm)}).",
+        f"- PSRR+, mean + 3σ bound, worst: **{low_ps[7]:.2f} dB** ({where(low_ps)}).",
+        f"- Lowest DC gain of any sample: {low_gain[3]:.2f} dB ({where(low_gain)}).", "",
+    ]
+    table = [
+        "| Corner | °C | VDD | min gain dB | CMRR median dB | CMRR bound dB | PSRR+ median dB "
+        "| PSRR+ bound dB |", "|---|---|---|---|---|---|---|---|",
+        *(f"| {r[0]} | {r[1]:g} | {r[2]} | " + " | ".join(f"{v:.2f}" for v in r[3:]) + " |"
+          for r in rows), "",
+    ]
+    return result, table, (low_cm[5], low_ps[7])
+
+
+def write(record_id: str, lines: list[str]) -> None:
+    (HERE / "records").mkdir(exist_ok=True)
+    (HERE / "records" / f"{record_id}.md").write_text("\n".join(lines) + "\n")
+
+
+def new_record_id() -> tuple[str, str]:
+    commit = run.git("rev-parse", "--short", "HEAD")
+    return f"mc-{dt.datetime.now(dt.timezone.utc):%Y%m%d-%H%M%S}-{commit}", commit
+
+
+def reanalyze(source: str) -> None:
+    """Write a new record from an earlier run's samples; nothing is simulated
+    and the earlier record is left as it is."""
+    if run.git("status", "--porcelain", "--", str(HERE / "mc.py")):
+        raise SystemExit("commit mc.py first")
+    samples = HERE / "corners" / source / "samples.json.gz"
+    raw = json.loads(gzip.decompress(samples.read_bytes()))
+    result, table, low = summarize({key: pair(runs) for key, runs in raw.items()})
+    old = (HERE / "records" / f"{source}.md").read_text()
+    conditions = old[old.index("## Conditions"):old.index("| Corner |")]
+    record_id, commit = new_record_id()
+    write(record_id, [
+        f"# CMRR and PSRR+ of `opamp_fc` with mismatch: record {record_id}", "",
+        f"A re-analysis of the samples of record `{source}`; nothing was simulated. "
+        "It supersedes that record's two median columns, which took the upper of the "
+        f"two central ratios of {N} samples instead of their mean. The gains and the "
+        "mean + 3σ bounds are computed as before. The 50 dB figures are **draft** "
+        "targets. Not a signoff grid: corners tt, ss, ff only, VCM = VDD/2 only, "
+        "ideal Cc, Rz and bias current.", "",
+        *result, conditions.rstrip(), "", *table,
+        "## Provenance", "",
+        f"- Samples: `corners/{source}/samples.json.gz` sha256 `{run.sha(samples)}`.",
+        f"- Analysis: `mc.py --reanalyze {source}` at repo commit `{commit}`.",
+        f"- PDK commit, netlist, decks and klt jobs: as listed in `records/{source}.md`.",
+    ])
+    print(record_id, *low)
 
 
 def main() -> None:
@@ -101,8 +176,7 @@ def main() -> None:
     base = testbench.load(HERE / "testbench")
     pdk = find_pdk(HERE.parent)
     pdk.check_osdi()
-    commit = run.git("rev-parse", "--short", "HEAD")
-    record_id = f"mc-{dt.datetime.now(dt.timezone.utc):%Y%m%d-%H%M%S}-{commit}"
+    record_id, commit = new_record_id()
     out = HERE / "corners" / record_id
     out.mkdir(parents=True)
     decks = {}
@@ -131,21 +205,7 @@ def main() -> None:
     (out / "samples.json.gz").write_bytes(
         gzip.compress(json.dumps(raw, sort_keys=True).encode(), mtime=0))
 
-    rows = []
-    for key, samples in data.items():
-        corner, temp = key.split("@")
-        for s, vdd in bench.SUPPLIES.items():
-            cm = bound_db([x[f"ac_{s}"] / x[f"ad_{s}"] for x in samples])
-            ps = bound_db([x[f"av_{s}"] / x[f"ad_{s}"] for x in samples])
-            gain = [20 * math.log10(x[f"ad_{s}"]) for x in samples]
-            rows.append((corner, float(temp), vdd, min(gain), *cm, *ps))
-    low_gain = min(rows, key=lambda r: r[3])
-    low_cm = min(rows, key=lambda r: r[5])
-    low_ps = min(rows, key=lambda r: r[7])
-
-    def where(r):
-        return f"{r[0]}, {r[1]:g} °C, {r[2]} V"
-
+    result, table, low = summarize(data)
     lines = [
         f"# CMRR and PSRR+ of `opamp_fc` with mismatch: record {record_id}", "",
         "Characterisation for issue #4: a check on the topology record's estimates. The 50 dB "
@@ -154,11 +214,7 @@ def main() -> None:
         "Supersedes record `mc-20261229-060723-538806b`, which divided each common-mode and "
         "supply response by the differential gain of a different mismatched amplifier. Here "
         "all three come from the same one.", "",
-        "## Result", "",
-        f"- CMRR, mean + 3σ bound, worst of {len(rows)} points: **{low_cm[5]:.2f} dB** "
-        f"({where(low_cm)}).",
-        f"- PSRR+, mean + 3σ bound, worst: **{low_ps[7]:.2f} dB** ({where(low_ps)}).",
-        f"- Lowest DC gain of any sample: {low_gain[3]:.2f} dB ({where(low_gain)}).", "",
+        *result,
         "## Conditions", "",
         "One amplifier per supply with the loop of `testbench/dcgain.spice`, 1 Hz AC, in "
         "three decks that differ only in the AC drives. All 200 samples of every corner and "
@@ -168,10 +224,7 @@ def main() -> None:
         "`sg13g2_moslv_mismatch.lib`. Bound = −20·log10(mean + 3·sd) of the per-sample "
         "magnitude ratio |Acm/Ad| or |Avdd/Ad|. This folds the distribution before "
         "computing the sample standard deviation. It gives no yield estimate.", "",
-        "| Corner | °C | VDD | min gain dB | CMRR median dB | CMRR bound dB | PSRR+ median dB "
-        "| PSRR+ bound dB |", "|---|---|---|---|---|---|---|---|",
-        *(f"| {r[0]} | {r[1]:g} | {r[2]} | " + " | ".join(f"{v:.2f}" for v in r[3:]) + " |"
-          for r in rows), "",
+        *table,
         "## Provenance", "",
         f"- PDK commit `{pdk.revision}`; repo commit `{commit}`.",
         f"- `design/netlist/opamp_fc.spice` sha256 `{run.sha(bench.NETLIST)}`",
@@ -179,10 +232,14 @@ def main() -> None:
         f"- klt jobs: {', '.join(f'`{j}`' for j in jobs)}.",
         f"- Samples, requests and envelope headers: `corners/{record_id}/`.",
     ]
-    (HERE / "records").mkdir(exist_ok=True)
-    (HERE / "records" / f"{record_id}.md").write_text("\n".join(lines) + "\n")
-    print(record_id, low_cm[5], low_ps[7])
+    write(record_id, lines)
+    print(record_id, *low)
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:2] == ["--reanalyze"] and len(sys.argv) == 3:
+        reanalyze(sys.argv[2])
+    elif sys.argv[1:]:
+        raise SystemExit("usage: mc.py [--reanalyze <record id>]")
+    else:
+        main()

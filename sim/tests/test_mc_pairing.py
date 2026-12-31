@@ -5,6 +5,7 @@
 
 import gzip
 import json
+import math
 import sys
 import unittest
 from pathlib import Path
@@ -53,6 +54,10 @@ class Pairing(unittest.TestCase):
             rows[1]["fp_lo_m1"] = rows[0]["fp_lo_m1"]
         with self.assertRaisesRegex(RuntimeError, "mismatch on"):
             self.mc.pair(runs)
+
+    def test_even_sample_median_averages_the_central_ratios(self):
+        median_db, _ = self.mc.bound_db([0.4, 0.1, 0.3, 0.2])
+        self.assertAlmostEqual(median_db, -20 * math.log10(0.25))
 
     def test_published_bounds_recompute_from_paired_samples(self):
         record = "mc-20261231-060403-68e6d04"
