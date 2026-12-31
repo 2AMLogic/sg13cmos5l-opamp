@@ -131,7 +131,7 @@ mismatch off.
 
 ### CMRR and PSRR+ with mismatch
 
-`sim/dc-gain/records/mc-20261231-060403-68e6d04.md`: mismatch Monte Carlo of the
+`sim/dc-gain/records/mc-20261231-114329-8f62063.md`: mismatch Monte Carlo of the
 same loop, N = 200, corners tt, ss, ff × three temperatures × three supplies,
 **VCM = VDD/2 only**, ideal bias current. Ad, Acm and Avdd of each sample are
 measured on one amplifier: three decks differ only in the AC drives, share a
