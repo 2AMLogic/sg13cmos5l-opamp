@@ -71,9 +71,11 @@ class SingleConfigRead(unittest.TestCase):
         self.assert_selected(pdk.find_pdk(self.sim), "old")
 
     def test_environment_path_overrides_config(self):
+        os.environ["PDK"] = "other-variant"
         os.environ["FAKE_PDK_PATH"] = str(self.sim / "new" / "variant")
         found = pdk.find_pdk(self.sim)
         self.assertEqual(found.path, self.sim / "new" / "variant")
+        self.assertEqual(found.variant, "variant")
         self.assertEqual(found.source, "FAKE_PDK_PATH")
 
 
