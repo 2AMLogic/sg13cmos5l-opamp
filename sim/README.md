@@ -71,6 +71,9 @@ sample's three responses come from one amplifier.
 responses of different amplifiers; it is superseded by
 `mc-20261231-060403-68e6d04.md` (see
 [DR-0003](../spec/decision-records/0003-amplifier-topology.md#cmrr-and-psrr-with-mismatch)).
+`mc.py --reanalyze <id>` writes a new record from the samples of `<id>` without
+simulating; `mc-20261231-114329-8f62063.md` does so to correct the medians of
+`mc-20261231-060403-68e6d04.md`.
 
 ## Shared workers
 
