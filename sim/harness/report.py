@@ -609,10 +609,18 @@ def matrix_conformance(tb: Testbench, points) -> dict:
     used; this returns what is missing so the caller can insist on a written
     justification instead of quietly recording a thinner run.
     """
-    tuples = {_point_key(p) for p in points}
-    process = {c for c, _, _ in tuples}
-    temps = {t for _, t, _ in tuples}
-    supplies = {v for _, _, v in tuples}
+    tuples = set()
+    process = set()
+    temps = set()
+    supplies = set()
+    # Gap reports show the sign of the first rounded zero on each axis.
+    for point in points:
+        key = _point_key(point)
+        corner, temp, supply = key
+        tuples.add(key)
+        process.add(corner)
+        temps.add(temp)
+        supplies.add(supply)
 
     required_temps = {round(t, 6) for t in DEFAULT_TEMPERATURES_C}
     nominal = tb.nominal_supply_v
