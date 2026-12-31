@@ -55,7 +55,7 @@ over five corners and three temperatures at VDD = 1.08 V.
 | A1. present circuit, L = 1.04 µm | 59 / **57** | 50 / **49** | 51 / **48** | 0.39–0.66 V | 62 |
 | A2. present circuit, L = 2.08 µm | 62 / **59.6** | 54 / 52 | 54 / 52 | 0.37–0.64 V | 62 |
 | B. telescopic cascode | 77 / 68 | 53 / **48** | 60 / **48** | **none** | 66 |
-| B2. telescopic, PMOS second stage | 80 / 71 | 53 / **48** | 60 / **48** | 0.40–0.55 V | 66 |
+| B2. telescopic, PMOS second stage | 80 / 71 | 53 / **48** | 51 / **44** | 0.40–0.55 V | 66 |
 | **C. folded cascode** | 79 / 65 | 55 / 53 | 61 / 55 | 0.38–0.79 V | 91 |
 
 **Estimator checks.** For R, the 42.3 dB gain estimate is 0.4 dB below the
@@ -67,9 +67,9 @@ differences depend on the point.
 | C at 1.08 V | Estimate, dB | Simulation, dB |
 |---|---:|---:|
 | Gain, ff 125 °C | 65.0 | 69.21 |
-| CMRR, ss −40 °C | 54.0 | 55.08 |
-| PSRR+, ss −40 °C | 65.5 | 60.00 |
-| CMRR, ff 125 °C | 52.9 | 59.34 |
+| CMRR, ss −40 °C | 54.0 | 55.37 |
+| PSRR+, ss −40 °C | 65.5 | 59.97 |
+| CMRR, ff 125 °C | 52.9 | 60.22 |
 | PSRR+, fs 125 °C | 55.2 | no mismatch run |
 
 The sibling uses a different model release, grid and CMRR statistic. For C
@@ -85,9 +85,11 @@ estimates for all options. Neither comparison supplies a correction for A2.
   alternative worth simulating.
 - **B** has no common input range across the grid. **B2** sets the first-stage
   output at VDD − Vsg(g2) with a PMOS second stage. Its range includes 0.54 V,
-  with only 9 mV to the upper limit at fs, 125 °C. Both telescopic options
-  estimate 47.7 dB CMRR and less than 48 dB PSRR+ there, below both 50 dB
-  targets.
+  with only 9 mV to the upper limit at fs, 125 °C. Its source sits on VDD, so
+  supply ripple also drives the second stage: PSRR+ is 50.9 dB at tt, 27 °C and
+  43.8 dB at worst (ff, 125 °C). B's worst is 47.9 dB (fs, 125 °C). Both
+  telescopic options estimate 47.7 dB CMRR at fs, 125 °C. Each misses both
+  50 dB rejection targets.
 - **C** is the first choice for development. Compared with A2, C draws 29 µA
   more and improves estimated worst-case gain by 5.4 dB. At 1.08 V it offers
   0.13 V more estimated input span across the grid, with a 0.15 V higher upper
@@ -115,9 +117,12 @@ mismatch off.
 
 ### CMRR and PSRR+ with mismatch
 
-`sim/dc-gain/records/mc-20261229-060723-538806b.md`: mismatch Monte Carlo of the
-same deck, N = 200, corners tt, ss, ff × three temperatures × three supplies,
-**VCM = VDD/2 only**, ideal bias current. For each sample the bench takes the
+`sim/dc-gain/records/mc-20261231-060403-68e6d04.md`: mismatch Monte Carlo of the
+same loop, N = 200, corners tt, ss, ff × three temperatures × three supplies,
+**VCM = VDD/2 only**, ideal bias current. Ad, Acm and Avdd of each sample are
+measured on one amplifier: three decks differ only in the AC drives, share a
+seed, and are refused unless their operating points pair. For each sample the
+bench takes the
 magnitudes |Acm/Ad| and |Avdd/Ad|. For each linear magnitude the reported
 rejection is −20·log10(mean + 3·sd), with sd the sample standard deviation.
 Folding the ratios before computing σ loses the sign. The sibling's DR-0004
@@ -126,8 +131,11 @@ differs. The figures here describe these samples and give no yield estimate.
 
 | Quantity | Worst on sampled grid | at | Draft target | Estimate (full grid at 1.08 V) |
 |---|---|---|---|---|
-| CMRR | **55.08 dB** | ss, −40 °C, 1.08 V | ≥ 50 dB | 53 dB |
-| PSRR+ | **60.00 dB** | ss, −40 °C, 1.08 V | ≥ 50 dB | 55 dB |
+| CMRR | **55.37 dB** | ss, −40 °C, 1.08 V | ≥ 50 dB | 53 dB |
+| PSRR+ | **59.97 dB** | ss, −40 °C, 1.08 V | ≥ 50 dB | 55 dB |
+
+This supersedes `mc-20261229-060723-538806b`, which took Ad from a different
+mismatched amplifier than Acm or Avdd (it gave 55.08 and 60.00 dB).
 
 The lowest DC gain of any sample is 68.25 dB. Before setting rejection bounds,
 include sf and fs in the mismatch grid, sweep the input common-mode range and

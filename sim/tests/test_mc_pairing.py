@@ -3,6 +3,8 @@
     cd sim && python3 -m unittest discover -s tests
 """
 
+import gzip
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -51,6 +53,16 @@ class Pairing(unittest.TestCase):
             rows[1]["fp_lo_m1"] = rows[0]["fp_lo_m1"]
         with self.assertRaisesRegex(RuntimeError, "mismatch on"):
             self.mc.pair(runs)
+
+    def test_published_bounds_recompute_from_paired_samples(self):
+        record = "mc-20261231-060403-68e6d04"
+        raw = json.loads(gzip.decompress(
+            (DC_GAIN / "corners" / record / "samples.json.gz").read_bytes()))
+        data = [self.mc.pair(runs) for runs in raw.values()]
+        for response, published in (("ac", 55.37), ("av", 59.97)):
+            worst = min(self.mc.bound_db([x[f"{response}_{s}"] / x[f"ad_{s}"] for x in rows])[1]
+                        for rows in data for s in self.mc.bench.SUPPLIES)
+            self.assertAlmostEqual(worst, published, places=2)
 
 
 if __name__ == "__main__":

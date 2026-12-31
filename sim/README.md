@@ -65,10 +65,12 @@ under mismatch (`mc.py`); `bench.py` copies the netlist into the fragment.
 `topology/estimate.py <gm-id record>` computes the first-order option table.
 The two grids are one `klt sim` request each (`onejob.py`).
 
-The Conditions paragraph in `dc-gain/records/mc-20261229-060723-538806b.md`
-uses the wording from the original run. `mc.py` now specifies that the ratio
-is a magnitude taken per sample before computing the standard deviation, as
-clarified in [DR-0003](../spec/decision-records/0003-amplifier-topology.md#cmrr-and-psrr-with-mismatch).
+`mc.py` runs three decks that differ only in the AC drives, so that each
+sample's three responses come from one amplifier.
+`dc-gain/records/mc-20261229-060723-538806b.md` predates this and paired
+responses of different amplifiers; it is superseded by
+`mc-20261231-060403-68e6d04.md` (see
+[DR-0003](../spec/decision-records/0003-amplifier-topology.md#cmrr-and-psrr-with-mismatch)).
 
 ## Shared workers
 
