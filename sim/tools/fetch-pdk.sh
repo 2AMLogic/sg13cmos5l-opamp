@@ -8,7 +8,8 @@ mkdir -p "${dest}"
 git -C "${dest}" init -q
 git -C "${dest}" sparse-checkout set \
   ihp-sg13g2/libs.tech/ngspice ihp-sg13g2/libs.tech/verilog-a \
-  ihp-sg13cmos5l/libs.tech/ngspice ihp-sg13cmos5l/libs.tech/verilog-a
+  ihp-sg13cmos5l/libs.tech/ngspice ihp-sg13cmos5l/libs.tech/verilog-a \
+  ihp-sg13g2/libs.tech/xschem ihp-sg13cmos5l/libs.tech/xschem
 git -C "${dest}" fetch -q --depth 1 --filter=blob:none "${url}" "${rev}" 2>/dev/null \
   || git -C "${dest}" fetch --depth 1 "${url}" "${rev}"
 git -C "${dest}" remote get-url origin >/dev/null 2>&1 || git -C "${dest}" remote add origin "${url}"

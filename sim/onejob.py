@@ -5,9 +5,9 @@ saturated fleet each request waits for admission on its own, so the issue #4
 benches send the whole grid as one, and retry a capacity refusal.
 
 The request has one deck, so only corner and temperature can vary. Supplies
-belong in the deck fragment: ``points`` must carry a single supply, and the
-fragment must not use ``vdd_val`` or ``temp_c``, which are frozen at the first
-point.
+belong in the deck fragment: ``points`` must carry a single supply, and neither
+the fragment nor the manifest (params, options, analyses, measures) may use
+``vdd_val`` or ``temp_c``, which are frozen at the first point.
 """
 
 import json
@@ -28,9 +28,13 @@ def run(tb, pdk, points, work: Path) -> tuple[dict, dict]:
     deck = Path(tb.include_path).read_text()
     code = "\n".join(line.split(";")[0] for line in deck.splitlines()
                      if not line.lstrip().startswith("*"))
-    if re.search(r"\b(vdd_val|temp_c)\b", code, re.IGNORECASE):
-        raise SystemExit("onejob: the deck uses vdd_val/temp_c, which one request "
-                         "cannot sweep")
+    # A manifest parameter can alias a frozen one ("alias": "{temp_c}"), and the
+    # fragment then names only the alias.
+    manifest = [*(f"{k}={v}" for k, v in tb.params.items()), *tb.options,
+                *tb.analyses, *tb.measure.values()]
+    if re.search(r"\b(vdd_val|temp_c)\b", "\n".join([code, *manifest]), re.IGNORECASE):
+        raise SystemExit("onejob: the deck or manifest uses vdd_val/temp_c, which one "
+                         "request cannot sweep")
     work = work.resolve()
     work.mkdir(parents=True, exist_ok=True)
     netlist = work / "grid.spice"

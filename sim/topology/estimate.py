@@ -114,12 +114,22 @@ def sigma_pair(spec):
     return math.sqrt(2) * A_VT[pol] / math.sqrt(w * l)
 
 
+def supply_gain(h, g2, l2, pol) -> float:
+    """|Avdd| of a cascoded option whose first-stage output moves ``h`` volts
+    per volt of VDD, for a second-stage gain device of polarity ``pol``."""
+    total = g2["gds"] + l2["gds"]
+    if pol == "p":
+        # g2's source is on VDD: it is driven by 1 - h and conducts through gds.
+        return ((1 - h) * g2["gm"] + g2["gds"]) / total
+    # g2 is on ground: h is amplified, and the PMOS source l2 feeds through.
+    return (h * g2["gm"] + l2["gds"]) / total
+
+
 def estimate(data, o, corner, temp) -> dict:
     d = {k: device(data, v, corner, temp) for k, v in o.items() if isinstance(v, tuple)
          and k != "branches"}
     n, p, t = d["in"], d["load"], d["tail"]
     a2 = d["g2"]["gm"] / (d["g2"]["gds"] + d["l2"]["gds"])
-    share = d["l2"]["gds"] / (d["g2"]["gds"] + d["l2"]["gds"])
     mirror = "load"
     if o["kind"] == "simple":
         r1 = 1 / (n["gds"] + p["gds"])
@@ -138,8 +148,7 @@ def estimate(data, o, corner, temp) -> dict:
         r1 = rn * rp / (rn + rp)
         # PMOS gates follow VDD: the PMOS side injects vdd/Rp into the first
         # stage output; no cancellation through the mirror is credited.
-        share = d["l2"]["gds"] / (d["g2"]["gds"] + d["l2"]["gds"])
-        avdd = r1 / rp * a2 + share
+        avdd = supply_gain(r1 / rp, d["g2"], d["l2"], o["g2"][0])
     a1 = n["gm"] * r1
     gain = a1 * a2
     md = d[mirror]
@@ -186,8 +195,10 @@ def main(record_id: str) -> None:
            "pinned PDK's `sg13g2_moslv_mismatch.lib` (confirmed by `input-pair-offset` record "
            "20261229-010638-62c85ec). β and gds mismatch are not included.",
            "- PSRR+ (DC): A / |Avdd|. Present circuit: Avdd = gds(in)/gm(load)·A2 + "
-           "gds(g2)/(gds(g2)+gds(l2)). Cascoded: Avdd = (R1/Rp)·A2 + gds(l2)/(gds(g2)+gds(l2)), "
-           "terms added without cancellation. Bias current ideal.",
+           "gds(g2)/(gds(g2)+gds(l2)). Cascoded, with h = R1/Rp: NMOS second stage Avdd = "
+           "(h·gm(g2) + gds(l2))/(gds(g2)+gds(l2)); PMOS second stage (B2) Avdd = "
+           "((1−h)·gm(g2) + gds(g2))/(gds(g2)+gds(l2)). Terms added without cancellation. "
+           "Bias current ideal.",
            f"- Input range: low = Vgs(in) + Vmin(tail); high = VDD − Vsg(load) − Vmin(in) + "
            f"Vgs(in) (present), Vgs(g2) − Vmin(nc) − Vmin(in) + Vgs(in) (telescopic, NMOS second stage), "
            f"VDD − Vsg(g2) − Vmin(nc) − Vmin(in) + Vgs(in) (B2), "

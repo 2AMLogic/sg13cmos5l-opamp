@@ -37,6 +37,21 @@ class TopologyRanges(unittest.TestCase):
                     self.assertAlmostEqual(high, 0.12, places=2)
                     self.assertLess(high, low)
 
+    def test_supply_gain_follows_the_second_stage_polarity(self):
+        g2, l2 = {"gm": 100.0, "gds": 2.0}, {"gds": 3.0}
+        gain = self.estimator.supply_gain
+        self.assertAlmostEqual(gain(0.25, g2, l2, "n"), (0.25 * 100 + 3) / 5)
+        self.assertAlmostEqual(gain(0.25, g2, l2, "p"), (0.75 * 100 + 2) / 5)
+
+    def test_b2_supply_rejection(self):
+        estimate = self.estimator
+        option = estimate.OPTIONS["B2. Telescopic, PMOS second stage"]
+        psrr = {(c, t): estimate.estimate(self.data, option, c, t)["psrr"]
+                for c in estimate.CORNERS for t in estimate.TEMPS}
+        self.assertAlmostEqual(psrr[("tt", 27.0)], 50.92, places=2)
+        self.assertEqual(min(psrr, key=psrr.get), ("ff", 125.0))
+        self.assertAlmostEqual(psrr[("ff", 125.0)], 43.76, places=2)
+
     def test_decision_record_compares_grid_intersections(self):
         estimate = self.estimator
         ranges = []
