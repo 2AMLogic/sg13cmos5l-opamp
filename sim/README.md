@@ -65,6 +65,11 @@ under mismatch (`mc.py`); `bench.py` copies the netlist into the fragment.
 `topology/estimate.py <gm-id record>` computes the first-order option table.
 The two grids are one `klt sim` request each (`onejob.py`).
 
+The Conditions paragraph in `dc-gain/records/mc-20261229-060723-538806b.md`
+uses the wording from the original run. `mc.py` now specifies that the ratio
+is a magnitude taken per sample before computing the standard deviation, as
+clarified in [DR-0003](../spec/decision-records/0003-amplifier-topology.md#cmrr-and-psrr-with-mismatch).
+
 ## Shared workers
 
 When `KLT_SIM_BACKEND` is set to a remote backend, a grid of more than one point

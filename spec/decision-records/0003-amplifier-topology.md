@@ -88,11 +88,12 @@ estimates for all options. Neither comparison supplies a correction for A2.
   with only 9 mV to the upper limit at fs, 125 °C. Both telescopic options
   estimate 47.7 dB CMRR and less than 48 dB PSRR+ there, below both 50 dB
   targets.
-- **C** is the first choice for development. Compared with A2, the extra 29 µA
-  buys 5.4 dB more estimated worst-case gain and 0.25 V more estimated input
-  span. Its estimated minima clear all three targets and the initial schematic
-  simulations below support that choice on their grids. The cascode bias risk
-  remains open.
+- **C** is the first choice for development. Compared with A2, C draws 29 µA
+  more and improves estimated worst-case gain by 5.4 dB. At 1.08 V it offers
+  0.13 V more estimated input span across the grid, with a 0.15 V higher upper
+  limit. Its estimated minima clear all three targets and the initial
+  schematic simulations below support that choice on their grids. The cascode
+  bias risk remains open.
 
 ## Simulation of the selected option
 
