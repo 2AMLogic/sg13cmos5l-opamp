@@ -97,10 +97,13 @@ rows that depend on it need a stated capacitance sweep.
 
 Issue #1 takes this target spec through review. A separate EE reviewer and a
 separate market reviewer, neither the author of the PR or of the design, read centrally pinned
-instructions and record their reviews against the PR's current head; the
-operator then ratifies, and the `2am/ratification` status turns green. The
-review instructions are not stored in this repo, and a new push to the PR
-starts the reviews over.
+instructions and record their reviews against the PR's current head. Those
+reviews are the ratification (2AMLogic/loom#16708); no operator sign-off is
+needed. Before merge, `loom-daemon ratification-lane status <PR>` must print
+`GATE: PASS` (it also exits successfully on `GATE: HOLD`), and other merge
+gates still apply. The operator can veto within 24 hours of the forge merge
+timestamp. The review instructions are not stored in this repo, and a new push
+to the PR starts the reviews over.
 
 ## Repo layout
 
