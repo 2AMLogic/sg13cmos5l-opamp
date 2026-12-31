@@ -21,13 +21,18 @@ designed and verified by AI agents — an **analog** block.
   `Status: RATIFIED` or mark only the ratified rows for a partial ratification.
   Push the status change in the ratifying PR before requesting any review.
   A change to a spec row or bound needs an EE review and a market review; a
-  process record (no spec row or bound) needs only the EE review, and a record
+  process record (no spec row or bound) needs only the EE review (the market
+  key records `not-applicable`, with no market assessment), and a record
   whose classification is unclear gets both. The reviewers must be distinct,
   and neither may have authored the PR or the design. They follow
   centrally pinned instructions and record their reviews against that head.
-  Once the operator ratifies and `2am/ratification` turns green, merge that
-  head. If you push again, repeat the reviews that apply on the new head
-  before the operator ratifies it. Keep reviewer files out of this repo.
+  Those current-head reviews are the ratification (2AMLogic/loom#16708);
+  no operator sign-off is needed. Before merging, require `GATE: PASS` from
+  `loom-daemon ratification-lane status <PR>`. Read the output: the command
+  also exits successfully on `GATE: HOLD`. Other merge gates still apply.
+  The operator can veto within 24 hours of the forge merge timestamp. If you
+  push again, repeat the reviews that apply on the new head. Keep reviewer
+  files out of this repo.
 - **Scope discipline: do not port the SG13G2 circuit unchanged.** Its MIM
   compensation capacitor does not exist here, and
   `2AMLogic/sg13g2-opamp#332` replaces its topology for low gain, common-mode
