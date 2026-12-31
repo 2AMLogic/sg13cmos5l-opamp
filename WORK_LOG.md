@@ -10,6 +10,13 @@ Entries are grouped by date, newest first. Each entry references the merged PR o
 
 ## Entries
 
+### 2026-12-31
+
+- **PR #22**: docs: reviewer keys ratify, no operator sign-off (loom#16708)
+- **PR #10**: Choose the compensation capacitor: cap_cmomi (bench, record, DR 0002 proposed)
+- **Issue #21** (closed): Align CLAUDE.md's ratification rule with loom#16708: reviewer keys ratify, no operator sign-off
+- **Issue #3** (closed): Choose the compensation capacitor: metal-metal or MOS
+
 ### 2026-12-30
 
 - **PR #16**: Generate mismatch-off decks only for the two scheduled control sizes
