@@ -609,9 +609,10 @@ def matrix_conformance(tb: Testbench, points) -> dict:
     used; this returns what is missing so the caller can insist on a written
     justification instead of quietly recording a thinner run.
     """
-    temps = {round(p.temp_c, 6) for p in points}
-    supplies = {round(p.vdd, 6) for p in points}
-    process = {p.corner.name for p in points}
+    tuples = {_point_key(p) for p in points}
+    process = {c for c, _, _ in tuples}
+    temps = {t for _, t, _ in tuples}
+    supplies = {v for _, _, v in tuples}
 
     required_temps = {round(t, 6) for t in DEFAULT_TEMPERATURES_C}
     nominal = tb.nominal_supply_v
@@ -639,7 +640,6 @@ def matrix_conformance(tb: Testbench, points) -> dict:
     # Tuple coverage: every observed process must appear at every required
     # temperature/supply, and the observed axes must form a full Cartesian
     # product (holes involving extra temperatures/supplies count too).
-    tuples = {(p.corner.name, round(p.temp_c, 6), round(p.vdd, 6)) for p in points}
     expected = {
         (c, t, v)
         for c in process
