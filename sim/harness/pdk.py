@@ -58,7 +58,6 @@ import re
 import shlex
 import subprocess
 import sys
-import dataclasses
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -272,26 +271,34 @@ def find_pdk(sim_dir: Path | None = None) -> Pdk:
     separately (:meth:`Pdk.check_osdi`) because building them needs the PDK."""
     sim_dir = sim_dir or SIM_DIR
     config = _load_config(sim_dir)
-    pdk = _search(sim_dir, config)
+    name = _require_config(config, "name", sim_dir)
+    model_lib_rel = _require_config(config, "model_lib", sim_dir)
+    path, variant, source = _search(sim_dir, config, name, model_lib_rel)
 
     sibling = config.get("requires_sibling")
-    if sibling and not (pdk.path.parent / sibling / "libs.tech" / "ngspice" / "models").is_dir():
+    if sibling and not (path.parent / sibling / "libs.tech" / "ngspice" / "models").is_dir():
         raise PdkNotFound(
-            f"[SIBLING_MISSING] {pdk.path.parent / sibling} is absent; {pdk.variant} "
+            f"[SIBLING_MISSING] {path.parent / sibling} is absent; {variant} "
             "shares its models and needs a combined IHP-Open-PDK install."
         )
     revision = config.get("revision")
     if revision:
-        found = installed_revision(pdk.path)
+        found = installed_revision(path)
         if found != revision:
             raise PdkNotFound(
-                f"[PDK_REVISION_MISMATCH] {pdk.path} is at {found}, "
+                f"[PDK_REVISION_MISMATCH] {path} is at {found}, "
                 f"{CONFIG_FILENAME} pins {revision}."
             )
-    name = pdk.name.upper()
-    osdi_dir = os.environ.get(f"{name}_OSDI_DIR") or sim_dir / config.get("osdi_dir", "build/osdi")
-    return dataclasses.replace(
-        pdk,
+    osdi_dir = os.environ.get(f"{name.upper()}_OSDI_DIR") or sim_dir / config.get(
+        "osdi_dir", "build/osdi"
+    )
+    return Pdk(
+        name=name,
+        path=path,
+        variant=variant,
+        source=source,
+        model_lib_rel=model_lib_rel,
+        design_include_rel=config.get("design_include"),
         model_libs_rel=dict(config.get("model_libs") or {}),
         revision=revision,
         osdi_names=tuple(config.get("osdi") or ()),
@@ -299,10 +306,8 @@ def find_pdk(sim_dir: Path | None = None) -> Pdk:
     )
 
 
-def _search(sim_dir: Path, config: dict) -> Pdk:
-    name = _require_config(config, "name", sim_dir)
-    model_lib_rel = _require_config(config, "model_lib", sim_dir)
-    design_include_rel = config.get("design_include")
+def _search(sim_dir: Path, config: dict, name: str, model_lib_rel: str) -> tuple[Path, str, str]:
+    """Return the first matching directory, its variant and its discovery source."""
     variant = os.environ.get("PDK") or config.get("variant") or config.get("default_variant")
     if not variant:
         raise PdkConfigError(
@@ -318,10 +323,7 @@ def _search(sim_dir: Path, config: dict) -> Pdk:
                 f"${env_var}={direct} does not look like a {name} variant directory "
                 f"(expected {path / model_lib_rel}).\n\n" + INSTALL_HINT
             )
-        return Pdk(
-            name=name, path=path, variant=path.name, source=env_var,
-            model_lib_rel=model_lib_rel, design_include_rel=design_include_rel,
-        )
+        return path, path.name, env_var
 
     tried: list[str] = []
 
@@ -330,10 +332,7 @@ def _search(sim_dir: Path, config: dict) -> Pdk:
         path = _expand(pdk_root) / variant
         tried.append(str(path))
         if _is_valid_variant_dir(path, model_lib_rel):
-            return Pdk(
-                name=name, path=path, variant=variant, source="PDK_ROOT",
-                model_lib_rel=model_lib_rel, design_include_rel=design_include_rel,
-            )
+            return path, variant, "PDK_ROOT"
 
     # Relative configured roots are relative to sim/, not the caller's cwd.
     roots = [
@@ -344,10 +343,7 @@ def _search(sim_dir: Path, config: dict) -> Pdk:
         path = _expand(root) / variant
         tried.append(str(path))
         if _is_valid_variant_dir(path, model_lib_rel):
-            return Pdk(
-                name=name, path=path, variant=variant, source=f"search_root:{root}",
-                model_lib_rel=model_lib_rel, design_include_rel=design_include_rel,
-            )
+            return path, variant, f"search_root:{root}"
 
     raise PdkNotFound(
         "Looked for %s variant %r in:\n  %s\n\n%s"
