@@ -1,0 +1,9 @@
+* extracted by klt extract --deck sg13cmos5l
+
+* cell cap_cmomf$1
+* pin MINUS
+* pin PLUS
+.SUBCKT cap_cmomf$1 MINUS PLUS
+* device instance $1 r0 *1 0,0 cap_cmomf
+X$1 PLUS MINUS cap_cmomf W=27.9U L=27.9U MMIN=1 MMAX=4
+.ENDS cap_cmomf$1

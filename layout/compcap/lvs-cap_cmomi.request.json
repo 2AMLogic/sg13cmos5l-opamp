@@ -1,0 +1,1 @@
+{"schema":"klt.lvs.request/1","engine":"klayout","layout":{"file":"cap_cmomi.gds","deck":"sg13cmos5l","top":"cap_cmomi$1"},"reference":{"netlist":"ref-cap_cmomi.cir","deck":"sg13cmos5l","top":"ref_cap_cmomi"}}

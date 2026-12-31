@@ -1,0 +1,19 @@
+{
+  "schema": "klt.lvs.request/1",
+  "engine": "klayout",
+  "layout": {
+    "file": "cap_cmomi.gds",
+    "deck": "sg13cmos5l",
+    "top": "cap_cmomi$1"
+  },
+  "reference": {
+    "netlist": "ref-cap_cmomi-short.cir",
+    "deck": "sg13cmos5l",
+    "top": "ref_short"
+  },
+  "options": {
+    "compare_parameters": {
+      "cap_cmomi": []
+    }
+  }
+}
