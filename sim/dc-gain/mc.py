@@ -5,8 +5,9 @@
 
 Same deck as bench.py (every amplifier device carries mm_ok=1), run with the
 ``mos_*_mismatch`` sections. The DC loop nulls each sample's offset. The
-statistic is taken in the linear domain: mean + 3 sigma of |Acm/Ad| (and of
-|Avdd/Ad|), reported in dB, as in the SG13G2 sibling's DR-0004.
+statistic is mean + 3 sample standard deviations of the linear magnitudes
+|Acm/Ad| and |Avdd/Ad|, converted to rejection in dB. The SG13G2 sibling's
+DR-0004 instead uses linear Acm and a fixed differential gain per grid point.
 """
 
 import dataclasses
@@ -93,8 +94,9 @@ def main() -> None:
         "## Conditions", "",
         "Deck of `testbench/dcgain.spice`, 1 Hz AC. `mos_*_mismatch` sections, typical "
         f"resistor and capacitor libraries, seed {SEED}, mismatch data from the pinned PDK's "
-        "`sg13g2_moslv_mismatch.lib`. Bound = −20·log10(mean + 3·sd) of the linear ratio. "
-        "A mean + 3σ of a skewed ratio is not a yield figure.", "",
+        "`sg13g2_moslv_mismatch.lib`. Bound = −20·log10(mean + 3·sd) of the per-sample "
+        "magnitude ratio |Acm/Ad| or |Avdd/Ad|. This folds the distribution before "
+        "computing the sample standard deviation. It gives no yield estimate.", "",
         "| Corner | °C | VDD | min gain dB | CMRR median dB | CMRR bound dB | PSRR+ median dB "
         "| PSRR+ bound dB |", "|---|---|---|---|---|---|---|---|",
         *(f"| {r[0]} | {r[1]:g} | {r[2]} | " + " | ".join(f"{v:.2f}" for v in r[3:]) + " |"

@@ -32,8 +32,8 @@ Design stage: schematic-sim
      — describing what this repo has produced and recorded evidence for, never
      what it is aiming at. One token; not a range, not a hedge, not prose. -->
 
-**A first schematic exists and has been simulated for DC gain and rejection
-only.** Nothing has been taped out or laid out as an amplifier, and the targets
+**A first schematic exists and has been simulated for DC gain and rejection.**
+Nothing has been taped out or laid out as an amplifier, and the targets
 below are still drafts. The topology (folded-cascode first stage, common-source
 second stage) is [proposed, not ratified](spec/decision-records/0003-amplifier-topology.md);
 the record lists what is still open in the circuit.
@@ -49,8 +49,9 @@ Not here, and what each item waits on:
 
 - **No finished schematic.** `design/opamp_fc.sch` uses an ideal compensation
   capacitor and resistor; the capacitor choice is issue #3.
-- **No simulation of the other rows.** Bandwidth, phase margin, slew rate, noise,
-  offset and ranges are not verified. The
+- **Further verification.** The gain sweep also reports unity-gain frequency
+  and phase margin with ideal compensation. Slew rate, noise, offset and
+  ranges still need amplifier simulations. The
   [simulation harness](sim/README.md) also has a recorded PDK smoke run and an
   input-pair mismatch bench (#2 and #5); that bench is not a measurement of this
   amplifier's offset.

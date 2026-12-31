@@ -55,24 +55,51 @@ over five corners and three temperatures at VDD = 1.08 V.
 | A1. present circuit, L = 1.04 µm | 59 / **57** | 50 / **49** | 51 / **48** | 0.39–0.66 V | 62 |
 | A2. present circuit, L = 2.08 µm | 62 / **59.6** | 54 / 52 | 54 / 52 | 0.37–0.64 V | 62 |
 | B. telescopic cascode | 77 / 68 | 53 / **48** | 60 / **48** | **none** | 66 |
-| B2. telescopic, PMOS second stage | 80 / 71 | 53 / **48** | 60 / **48** | **none** | 66 |
+| B2. telescopic, PMOS second stage | 80 / 71 | 53 / **48** | 60 / **48** | 0.40–0.55 V | 66 |
 | **C. folded cascode** | 79 / 65 | 55 / 53 | 61 / 55 | 0.38–0.79 V | 91 |
 
-**How far to trust them.** Row R reproduces the sibling's simulated figures to
-0.4 dB in gain (42.67 dB), and is optimistic by about 4 dB in CMRR (26.68 dB)
-and 2 dB in PSRR+ (26.9 dB). The sibling's figures are over its own grid and
-model release, so this is a sanity check, not a calibration.
+**Estimator checks.** For R, the 42.3 dB gain estimate is 0.4 dB below the
+sibling's simulated minimum (42.67 dB). The CMRR and PSRR+ estimates exceed
+the sibling's 26.68 and 26.90 dB by about 4 and 2 dB respectively. For C,
+all three estimated minima fall below the simulated minima. At 1.08 V the
+differences depend on the point.
 
-- **A2** is the cheapest and simplest. It misses 60 dB by 0.4 dB at the worst
-  point, and with the optimism seen in row R its CMRR and PSRR+ would be at or
-  below 50 dB. No margin on any of the three.
-- **B / B2** stack five devices in 1.08 V. The input range is empty over the
-  corner and temperature set with either second-stage polarity.
-- **C** is the only option that clears all three at the worst point by estimate
-  and keeps mid-supply (0.54 V) inside the input range with room on both sides.
-  It costs about 30 µA more than A or B.
+| C at 1.08 V | Estimate, dB | Simulation, dB |
+|---|---:|---:|
+| Gain, ff 125 °C | 65.0 | 69.21 |
+| CMRR, ss −40 °C | 54.0 | 55.08 |
+| PSRR+, ss −40 °C | 65.5 | 60.00 |
+| CMRR, ff 125 °C | 52.9 | 59.34 |
+| PSRR+, fs 125 °C | 55.2 | no mismatch run |
+
+The sibling uses a different model release, grid and CMRR statistic. For C
+the estimates assume fixed currents and drain voltages, while the simulated
+cascode bias changes with corner and temperature. The rejection minima also
+come from different points and the mismatch grid omits fs. We use the raw
+estimates for all options. Neither comparison supplies a correction for A2.
+
+- **A1** misses all three draft targets by estimate. **A2** keeps the simple
+  circuit with a 62 µA current budget. At ss, 125 °C its estimates are 59.6 dB gain,
+  52.4 dB CMRR and 51.7 dB PSRR+. The 0.4 dB gain shortfall is smaller than
+  the errors above. A2 could meet all three and remains a lower-current
+  alternative worth simulating.
+- **B** has no common input range across the grid. **B2** sets the first-stage
+  output at VDD − Vsg(g2) with a PMOS second stage. Its range includes 0.54 V,
+  with only 9 mV to the upper limit at fs, 125 °C. Both telescopic options
+  estimate 47.7 dB CMRR and less than 48 dB PSRR+ there, below both 50 dB
+  targets.
+- **C** is the first choice for development. Compared with A2, the extra 29 µA
+  buys 5.4 dB more estimated worst-case gain and 0.25 V more estimated input
+  span. Its estimated minima clear all three targets and the initial schematic
+  simulations below support that choice on their grids. The cascode bias risk
+  remains open.
 
 ## Simulation of the selected option
+
+Both records describe the present bias circuit. At the worst gain point the
+NMOS cascodes are below saturation, so the gain includes their reduced
+cascode action. Changing MBNC shifts the operating point and retires both
+records as evidence for the revised circuit. Repeat both runs after rework.
 
 ### DC gain, 45 points
 
@@ -82,38 +109,44 @@ mismatch off.
 
 **Worst: 69.21 dB at ff, 125 °C, 1.08 V**, against the draft 60 dB. Highest:
 88.65 dB. Supply current 92–114 µA including the 10 µA reference (draft
-≤ 119.7 µA).
+≤ 119.7 µA). With the ideal compensation the unity-gain frequency spans
+10.55–20.95 MHz at 2 pF.
 
 ### CMRR and PSRR+ with mismatch
 
 `sim/dc-gain/records/mc-20261229-060723-538806b.md`: mismatch Monte Carlo of the
 same deck, N = 200, corners tt, ss, ff × three temperatures × three supplies,
-**VCM = VDD/2 only**, ideal bias current. Bound = mean + 3σ of the linear ratio.
+**VCM = VDD/2 only**, ideal bias current. For each sample the bench takes the
+magnitudes |Acm/Ad| and |Avdd/Ad|. For each linear magnitude the reported
+rejection is −20·log10(mean + 3·sd), with sd the sample standard deviation.
+Folding the ratios before computing σ loses the sign. The sibling's DR-0004
+uses linear Acm and a fixed differential gain per point, so its CMRR statistic
+differs. The figures here describe these samples and give no yield estimate.
 
-| Quantity | Worst bound | at | Draft target | Estimate (table above) |
+| Quantity | Worst on sampled grid | at | Draft target | Estimate (full grid at 1.08 V) |
 |---|---|---|---|---|
 | CMRR | **55.08 dB** | ss, −40 °C, 1.08 V | ≥ 50 dB | 53 dB |
 | PSRR+ | **60.00 dB** | ss, −40 °C, 1.08 V | ≥ 50 dB | 55 dB |
 
-The lowest DC gain of any sample is 68.25 dB. This is not a signoff grid: sf and
-fs, other input common-mode voltages and layout are not covered, and the bias
-current is ideal.
+The lowest DC gain of any sample is 68.25 dB. Before setting rejection bounds,
+include sf and fs in the mismatch grid, sweep the input common-mode range and
+repeat with the actual bias reference. The mismatch-off CMRR minimum is
+73.69 dB at fs, 125 °C, 1.08 V, a point missing from this Monte Carlo run.
 
-## Do the draft targets hold at 1.2 V?
+## Comparison with draft targets
 
-For the three rows this record is about, **yes, in schematic simulation, on the
-grids stated above**: DC gain 69.2 dB against 60, CMRR 55.1 dB against 50 and
-PSRR+ 60.0 dB against 50. No target is lowered. This is not evidence for any
-other row, and the 70 dB gain stretch is not met at ff, 125 °C.
+The present schematic clears the three draft thresholds on the grids above.
+Gain clears 60 dB across all 45 points and misses the 70 dB stretch at ff,
+125 °C. The rejection results cover only the 27 sampled points at mid-supply.
 
 ## Open in the selected circuit
 
 These are findings, not results against a spec row.
 
-- **Cascodes leave saturation, and not only when hot.** M7C is below its model
-  Vdsat at every 125 °C point and also at 27 °C at `ff` (−30 mV) and `fs`
+- **NMOS cascode headroom.** M7C is below its model Vdsat at 21 of 45 points.
+  This includes every 125 °C point and also 27 °C at `ff` (−30 mV) and `fs`
   (−13 mV), at all three supplies; its lowest is −146 mV at `ff`, 125 °C. M8C
-  is also below Vdsat at every 125 °C point (down to −94 mV at `ff`), and M7 by
+  is also below Vdsat at all 15 points at 125 °C (down to −94 mV at `ff`), and M7 by
   up to 10 mV at `ff`, 125 °C (under 1 mV at `fs`). The record's table names
   only the lowest device per point; the others are in its
   `measurements.json.gz`. Gain stays above 69 dB, but the NMOS cascode bias
@@ -123,7 +156,8 @@ These are findings, not results against a spec row.
   Rz = 3.5 kΩ, below the draft 60° at hot points. Compensation is not designed
   here; the capacitor is DR-0002's subject.
 - Noise, slew rate, output range, offset, input range and load drive have not
-  been simulated. The input range in the table above is an estimate.
+  been simulated. The input range in the table above is an estimate. The input
+  range target is open and this topology decision makes no rail-to-rail claim.
 - Sizes are a first pass chosen for DC gain and current.
 
 ## Sibling notification

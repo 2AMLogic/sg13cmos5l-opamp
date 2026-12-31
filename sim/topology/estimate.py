@@ -56,7 +56,7 @@ OPTIONS = {
         "tail": ("n", 2.08, 50, 20 * U, 0.15), "g2": ("n", 1.04, 8, 32 * U, 0.6),
         "l2": ("p", 1.04, 37.5, 32 * U, 0.6)},
     "B2. Telescopic, PMOS second stage": {
-        "kind": "tele-p", "bias": 14 * U, "branches": (20 * U, 32 * U),
+        "kind": "tele", "bias": 14 * U, "branches": (20 * U, 32 * U),
         "in": ("n", 1.04, 60, 10 * U, 0.15), "load": ("p", 1.04, 26.4, 10 * U, 0.15),
         "nc": ("n", 0.52, 10, 10 * U, 0.15), "pc": ("p", 0.52, 20, 10 * U, 0.15),
         "tail": ("n", 2.08, 50, 20 * U, 0.15), "g2": ("p", 1.04, 84, 32 * U, 0.6),
@@ -128,7 +128,7 @@ def estimate(data, o, corner, temp) -> dict:
         avdd = n["gds"] / p["gm"] * a2 + share
     else:
         nc, pc = d["nc"], d["pc"]
-        if o["kind"].startswith("tele"):
+        if o["kind"] == "tele":
             rn = nc["gm"] / nc["gds"] / n["gds"]
             rp = pc["gm"] / pc["gds"] / p["gds"]
         else:
@@ -155,10 +155,13 @@ def estimate(data, o, corner, temp) -> dict:
     low = n["vgs"] + vmin(t)
     if o["kind"] == "simple":
         high = VDD - p["vgs"] - vmin(n) + n["vgs"]
-    elif o["kind"].startswith("tele"):
-        high = d["g2"]["vgs"] - vmin(d["nc"]) - vmin(n) + n["vgs"]
-    elif o["kind"] == "tele-p":
-        high = VDD - d["g2"]["vgs"] - vmin(d["nc"]) - vmin(n) + n["vgs"]
+    elif o["kind"] == "tele":
+        # The first-stage output drives g2. Its source is at ground for
+        # NMOS and at VDD for PMOS. The lookup returns |Vgs| in both cases.
+        gate = d["g2"]["vgs"]
+        if o["g2"][0] == "p":
+            gate = VDD - gate
+        high = gate - vmin(d["nc"]) - vmin(n) + n["vgs"]
     else:
         high = VDD - vmin(p) - vmin(n) + n["vgs"]
     return {"gain": 20 * math.log10(gain), "cmrr": -20 * math.log10(acm_over_ad),
