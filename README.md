@@ -85,8 +85,8 @@ using IHP SG13CMOS5L, not just this repo.
 | Slew rate | ≥ 7.51 V/µs, slower edge | — | [sg13g2-opamp]. Re-derive with the new capacitor |
 | Input-referred noise, 100 Hz–1 MHz | ≤ 108.9 µVrms | — | [sg13g2-opamp]. Re-derive if the input pair changes |
 | Input-referred offset | OPEN | — | Statistical row. sg13g2-opamp measures 46.7 mV in simulation (systematic plus 3σ), which is too large to copy as a target |
-| Common-mode rejection, mismatch included | ≥ 50 dB | — | [sky130-opamp] proposal; also the direction set in [sg13g2-opamp#332]. That design ratified 26.68 dB |
-| Supply rejection (PSRR+), DC | ≥ 50 dB | — | The public LMV321 figure cited in [sg13g2-opamp#332]. That design simulates 26.9 dB at worst |
+| Common-mode rejection, mismatch included | ≥ 50 dB | — | [sky130-opamp] proposal; also the direction set in [sg13g2-opamp#332]. That design ratified 26.68 dB, which it marks unverified on its redrawn netlist |
+| Supply rejection (PSRR+), DC | ≥ 50 dB | — | The public LMV321 figure cited in [sg13g2-opamp#332]. That design simulated 26.9 dB at worst before its 2026-12-24 netlist redraw and 43.26 dB after it |
 | Input common-mode range | OPEN | — | sg13g2-opamp's range missed its own mid-supply bias point at 15 of 45 points. Set after the topology is chosen |
 | Output range | OPEN | — | State as an output voltage range, not as headroom. Set after the topology is chosen |
 | Supply current, bias reference included | ≤ 119.7 µA | — | [sg13g2-opamp]. Re-derive; a higher-gain topology may need a different split |

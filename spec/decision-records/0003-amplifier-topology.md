@@ -51,17 +51,31 @@ over five corners and three temperatures at VDD = 1.08 V.
 
 | Option | DC gain dB, tt / worst | CMRR dB, tt / worst | PSRR+ dB, tt / worst | Input range at 1.08 V | Supply µA |
 |---|---|---|---|---|---|
-| R. sibling as built (check) | 44 / 42 | 31 / 31 | 32 / 29 | 0.63–0.66 V | 74 |
+| R. sibling, earlier netlist (check) | 44 / 42 | 31 / 31 | 32 / 29 | 0.63–0.66 V | 74 |
 | A1. present circuit, L = 1.04 µm | 59 / **57** | 50 / **49** | 51 / **48** | 0.39–0.66 V | 62 |
 | A2. present circuit, L = 2.08 µm | 62 / **59.6** | 54 / 52 | 54 / 52 | 0.37–0.64 V | 62 |
 | B. telescopic cascode | 77 / 68 | 53 / **48** | 60 / **48** | **none** | 66 |
 | B2. telescopic, PMOS second stage | 80 / 71 | 53 / **48** | 51 / **44** | 0.40–0.55 V | 66 |
 | **C. folded cascode** | 79 / 65 | 55 / 53 | 61 / 55 | 0.38–0.79 V | 91 |
 
-**Estimator checks.** For R, the 42.3 dB gain estimate is 0.4 dB below the
-sibling's simulated minimum (42.67 dB). The CMRR and PSRR+ estimates exceed
-the sibling's 26.68 and 26.90 dB by about 4 and 2 dB respectively. For C,
-all three estimated minima fall below the simulated minima. At 1.08 V the
+**Estimator checks.** R takes the sibling's geometry from before its netlist
+was redrawn with the layout's fingering on 2026-12-24 (commit `47ee3d29`).
+The redraw keeps total widths and lengths and changes the operating point, so
+the sibling's records of the two netlists differ. All at the pinned `7ac8ad6`:
+
+| R | Estimate, worst dB | Simulated worst, dB | Netlist simulated |
+|---|---:|---:|---|
+| Gain | 42.3 | 42.68 (`open-loop-ac` `20261224-224038-47ee3d29`) | redrawn |
+| PSRR+ | 29.0 | 43.26 (`cmrr-psrr` `20261224-224019-47ee3d29`) | redrawn |
+| PSRR+ | 29.0 | 26.90 (`cmrr-psrr` `20261125-103814-7fb5ff0`) | earlier |
+
+Against the circuit as built now, the PSRR+ estimate is **14.3 dB low**. It
+is 2.1 dB high against the earlier netlist, so this comparison gives no stable
+size or sign for the PSRR+ error. No mismatch CMRR comparison is made: the
+sibling's DR-0015 keeps the 26.68 dB requirement and marks mismatch CMRR
+`UNVERIFIED` on the redrawn netlist.
+
+For C, all three estimated minima fall below the simulated minima. At 1.08 V the
 differences depend on the point.
 
 | C at 1.08 V | Estimate, dB | Simulation, dB |
@@ -72,7 +86,7 @@ differences depend on the point.
 | CMRR, ff 125 °C | 52.9 | 60.22 |
 | PSRR+, fs 125 °C | 55.2 | no mismatch run |
 
-The sibling uses a different model release, grid and CMRR statistic. For C
+The sibling uses a different model release and grid. For C
 the estimates assume fixed currents and drain voltages, while the simulated
 cascode bias changes with corner and temperature. The rejection minima also
 come from different points and the mismatch grid omits fs. We use the raw
@@ -135,7 +149,9 @@ differs. The figures here describe these samples and give no yield estimate.
 | PSRR+ | **59.97 dB** | ss, −40 °C, 1.08 V | ≥ 50 dB | 55 dB |
 
 This supersedes `mc-20261229-060723-538806b`, which took Ad from a different
-mismatched amplifier than Acm or Avdd (it gave 55.08 and 60.00 dB).
+mismatched amplifier than Acm or Avdd (it gave 55.08 and 60.00 dB). The record
+cited here re-analyzes the samples of `mc-20261231-060403-68e6d04` without new
+simulation, to correct that record's median columns; its bounds are the same.
 
 The lowest DC gain of any sample is 68.25 dB. Before setting rejection bounds,
 include sf and fs in the mismatch grid, sweep the input common-mode range and

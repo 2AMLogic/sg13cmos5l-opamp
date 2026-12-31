@@ -148,7 +148,8 @@ def reanalyze(source: str) -> None:
         raise SystemExit("commit mc.py first")
     samples = HERE / "corners" / source / "samples.json.gz"
     raw = json.loads(gzip.decompress(samples.read_bytes()))
-    result, table, low = summarize({key: pair(runs) for key, runs in raw.items()})
+    result, table, low = summarize(
+        {f"{p}@{t:g}": pair(raw[f"{p}@{t:g}"]) for t in TEMPS for p in PROCESSES})
     old = (HERE / "records" / f"{source}.md").read_text()
     conditions = old[old.index("## Conditions"):old.index("| Corner |")]
     record_id, commit = new_record_id()
