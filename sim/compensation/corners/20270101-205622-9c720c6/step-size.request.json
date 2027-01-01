@@ -1,0 +1,158 @@
+{
+ "engine": "ngspice",
+ "netlist": "step-size.spice",
+ "models": {
+  "pdk": "ihp-sg13cmos5l"
+ },
+ "corners": {
+  "process": [
+   {
+    "name": "ss_bcs",
+    "sections": [
+     {
+      "lib": "libs.tech/ngspice/models/cornerCAP.lib",
+      "section": "cap_typ"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerMOSlv.lib",
+      "section": "mos_ss"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerRES.lib",
+      "section": "res_bcs"
+     }
+    ]
+   }
+  ],
+  "supply_v": {
+   "vdd": [
+    1.08
+   ]
+  },
+  "temperature_c": [
+   125
+  ],
+  "params": {
+   "ccscale": [
+    0.8,
+    0.8,
+    0.8,
+    0.8,
+    0.8,
+    0.8,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.2,
+    1.2,
+    1.2,
+    1.2,
+    1.2,
+    1.2
+   ],
+   "side": [
+    49,
+    49,
+    49,
+    52,
+    52,
+    52,
+    49,
+    49,
+    49,
+    52,
+    52,
+    52,
+    49,
+    49,
+    49,
+    52,
+    52,
+    52
+   ],
+   "rlen": [
+    28,
+    28,
+    28,
+    27,
+    27,
+    27,
+    28,
+    28,
+    28,
+    27,
+    27,
+    27,
+    28,
+    28,
+    28,
+    27,
+    27,
+    27
+   ],
+   "halfstep": [
+    0.0005,
+    0.005,
+    0.05,
+    0.0005,
+    0.005,
+    0.05,
+    0.0005,
+    0.005,
+    0.05,
+    0.0005,
+    0.005,
+    0.05,
+    0.0005,
+    0.005,
+    0.05,
+    0.0005,
+    0.005,
+    0.05
+   ]
+  }
+ },
+ "analysis": {
+  "kind": "tran",
+  "args": "0.5n 3.2u 0 0.5n",
+  "linearize": true
+ },
+ "measurements": [
+  {
+   "name": "v_lo0",
+   "expr": "v(oc)[400]"
+  },
+  {
+   "name": "v_hi",
+   "expr": "v(oc)[3400]"
+  },
+  {
+   "name": "v_lo1",
+   "expr": "v(oc)[6400]"
+  },
+  {
+   "name": "v_max",
+   "expr": "vecmax(v(oc))"
+  },
+  {
+   "name": "v_min",
+   "expr": "vecmin(v(oc))"
+  }
+ ],
+ "options": {
+  "timeout_s": 30,
+  "threads_per_worker": 1,
+  "keep_artifacts": false,
+  "stage_model_inputs": true,
+  "osdi_preload": [
+   "../../../build/osdi/psp103.osdi",
+   "../../../build/osdi/psp103_nqs.osdi",
+   "../../../build/osdi/r3_cmc.osdi",
+   "../../../build/osdi/cap_cmomi.osdi",
+   "../../../build/osdi/cap_cmomf.osdi"
+  ]
+ }
+}

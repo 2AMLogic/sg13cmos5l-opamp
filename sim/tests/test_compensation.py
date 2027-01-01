@@ -3,6 +3,8 @@
     cd sim && python3 -m unittest discover -s tests
 """
 
+import csv
+import json
 import math
 import sys
 import unittest
@@ -16,12 +18,14 @@ def load():
     with mock.patch.dict(sys.modules), mock.patch.object(sys, "path", sys.path.copy()):
         sys.modules.pop("bench", None)
         sys.modules.pop("run", None)
+        sys.modules.pop("screen", None)
         sys.path.insert(0, str(COMPENSATION))
         import run
-    return run
+        import screen
+    return run, screen
 
 
-RUN = load()
+RUN, SCREEN = load()
 BENCH = RUN.bench
 
 
@@ -120,6 +124,20 @@ class Decks(unittest.TestCase):
             self.assertEqual(passes[t["voltage_pass"]], {"Vinj": 1, "Iinj": 0})
             self.assertEqual(passes[t["current_pass"]], {"Vinj": 0, "Iinj": 1})
 
+    def test_screen_varies_only_passive_dimensions_and_their_copies(self):
+        for kind in ("ac", "follower", "slew"):
+            original = BENCH.decks()[kind]
+            swept = SCREEN.sized(original)
+            self.assertEqual(len(swept), len(original) + 1)
+            for before, after in zip(original[1:], swept[2:]):
+                if before.startswith(("XCc ", "Xcref ")):
+                    self.assertIn("w={side*1u} l={side*1u}", after)
+                    self.assertIn("m={ccscale}", after)
+                elif before.startswith(("XRz ", "Xrref ")):
+                    self.assertIn("w=1u l={rlen*1u}", after)
+                else:
+                    self.assertEqual(after, before)
+
 
 class TieCheck(unittest.TestCase):
     LISTING = ("   130 : n.xdut.xcc.ncap xdut.zc out 0 xdut.xcc:cap_cmomi_mod w=1\n"
@@ -177,6 +195,20 @@ class Results(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 RUN.parse({"corners": corners}, names)
 
+    def test_screen_requires_each_requested_pair_at_the_specified_point(self):
+        points = [self.corner(params={"ccscale": 0.8, "side": side, "rlen": length})[0]
+                  for side, length in SCREEN.SIZES]
+        with mock.patch.object(RUN, "submit", return_value={"corners": points}) as submit:
+            values = SCREEN.measure("slew", SCREEN.HOT, None, Path("."))
+            self.assertEqual(set(values), set(SCREEN.SIZES))
+            params = submit.call_args.kwargs["corners"]["params"]
+            self.assertEqual(list(zip(params["side"], params["rlen"])), SCREEN.SIZES)
+            with self.assertRaises(SystemExit):
+                SCREEN.measure("slew", SCREEN.SLOW, None, Path("."))
+            points.pop()
+            with self.assertRaises(SystemExit):
+                SCREEN.measure("slew", SCREEN.HOT, None, Path("."))
+
     def test_a_capacity_refusal_is_recognised_on_either_stream(self):
         # klt sim exits 1 with an empty stdout and the error envelope on stderr.
         stderr = 'klt sim: launch refused\n{\n "error": {\n  "code": "batch_no_capacity"\n }\n}\n'
@@ -187,7 +219,7 @@ class Results(unittest.TestCase):
                          "batch_no_capacity")
         self.assertEqual(RUN.read_reply("", "Traceback: boom"), (None, ""))
         report = {"status": "pass", "corners": [{}]}
-        self.assertEqual(RUN.read_reply(__import__("json").dumps(report), ""), (report, ""))
+        self.assertEqual(RUN.read_reply(json.dumps(report), ""), (report, ""))
 
     def test_derived_quantities(self):
         a = RUN.derive_ac(ac(pm_deg=64.25))
@@ -270,7 +302,7 @@ class Results(unittest.TestCase):
 class Recorded(unittest.TestCase):
     """The figures DR-0005 quotes, recomputed from the stored measurements."""
 
-    ID = "20270101-195137-550b414"
+    ID = "20270101-205622-9c720c6"
 
     @classmethod
     def setUpClass(cls):
@@ -285,93 +317,153 @@ class Recorded(unittest.TestCase):
         self.assertEqual(len(self.rows), 405)
         self.assertEqual(self.summary["failed"], 0)
         self.assertEqual({r["key"] for r in self.rows}, set(BENCH.keys()))
+        self.assertTrue(all(r["one_crossing"] and r["follower_one_crossing"] for r in self.rows))
+        stored = COMPENSATION / "corners" / self.ID
+        for kind in RUN.KINDS:
+            deck = stored / f"{kind}.spice"
+            self.assertEqual(deck.read_bytes(), (BENCH.TB / deck.name).read_bytes())
+            req = json.loads((stored / f"{kind}.request.json").read_text())
+            self.assertEqual(req["analysis"], BENCH.ANALYSES[kind])
+            self.assertEqual(req["measurements"], BENCH.measurements()[kind])
+
+    def test_previous_run_remains_readable_and_identifies_the_reused_step(self):
+        first = RUN.rows_of(RUN.load(RUN.FIRST_RUN))
+        self.assertEqual(len(first), 405)
+        self.assertTrue(all(not r["failed"] and "follower_pm" not in r for r in first))
+        self.assertAlmostEqual(min(r["pm"] for r in first), 70.00, places=2)
+        self.assertAlmostEqual(min(r["sr"] for r in first), 4.7153, places=4)
+        self.assertEqual(sum(r["sr"] < RUN.DRAFT_SLEW_V_US for r in first), 318)
+        step = COMPENSATION / "corners" / RUN.FIRST_RUN / "step.envelope.json"
+        self.assertTrue(json.loads(step.read_text())["environment"]["batch_reuse"]["reused"])
+
+    def test_screen_bounds_the_best_worst_case_slew(self):
+        with (COMPENSATION / "corners" / self.ID / "screen.csv").open() as f:
+            candidates = list(csv.DictReader(f))
+        self.assertEqual(len(candidates), 40)
+        self.assertEqual({(int(c["side_um"]), int(c["length_um"])) for c in candidates},
+                         {(s, l) for s in range(45, 53) for l in range(26, 31)})
+        bounds = {}
+        for c in candidates:
+            passing = min(float(c[k]) for k in c if k.endswith("_deg")) >= RUN.PM_TARGET_DEG
+            self.assertEqual(c["eligible"], str(passing))
+            if passing:
+                bounds[int(c["side_um"]), int(c["length_um"])] = float(c["slew_V_us"])
+        self.assertEqual(len(bounds), 10)
+        self.assertNotIn((48, 28), bounds)
+        self.assertEqual(max(bounds, key=bounds.get), (49, 28))
+        cc, rz = BENCH.compensation()
+        self.assertTrue({"w=49u", "l=49u"} <= set(cc))
+        self.assertTrue({"w=1u", "l=28u"} <= set(rz))
+        self.assertAlmostEqual(min(r["sr"] for r in self.rows), bounds.pop((49, 28)))
+        self.assertGreater(min(r["sr"] for r in self.rows), max(bounds.values()))
 
     def test_worst_points_and_verdicts(self):
-        self.assertEqual(self.worst("pm"), (70.0, ("ss", "bcs", 1.08, 125.0, 0.8), 0, True))
+        self.assertEqual(self.worst("pm"), (66.62, ("ff", "wcs", 1.32, -40.0, 0.8), 0, True))
+        self.assertEqual(self.worst("follower_pm"), (65.97, ("ss", "bcs", 1.08, 125.0, 0.8), 0, True))
         self.assertEqual(self.worst("a0"), (79.78, ("ff", "typ", 1.08, 125.0, 1.2), 0, True))
-        self.assertEqual(self.worst("gbw")[0::2], (8.53, 0))
-        self.assertEqual(self.worst("ugf")[0::2], (8.4, 0))
-        self.assertEqual(self.worst("sr"), (4.72, ("ss", "wcs", 1.08, -40.0, 1.2), 318, False))
+        self.assertEqual(self.worst("gbw")[0::2], (9.45, 0))
+        self.assertEqual(self.worst("ugf")[0::2], (9.29, 0))
+        self.assertEqual(self.worst("sr"), (5.20, ("ss", "wcs", 1.08, -40.0, 1.2), 270, False))
         # The margin over the target, before rounding.
-        low = min(r["pm"] for r in self.rows)
+        low = min(min(r["pm"], r["follower_pm"]) for r in self.rows)
         self.assertGreaterEqual(low, RUN.PM_TARGET_DEG)
-        self.assertAlmostEqual(low - RUN.PM_TARGET_DEG, 5.00, places=2)
+        self.assertAlmostEqual(low - RUN.PM_TARGET_DEG, 0.97, places=2)
 
     def test_slew_misses_by_capacitor_scale_and_edge(self):
         by_scale = {s: sum(r["sr"] < RUN.DRAFT_SLEW_V_US for r in self.rows if r["scale"] == s)
                     for s in BENCH.SCALES}
-        self.assertEqual(by_scale, {0.8: 48, 1.0: 135, 1.2: 135})
+        self.assertEqual(by_scale, {0.8: 0, 1.0: 135, 1.2: 135})
         self.assertTrue(all(r["sr_rise"] < r["sr_fall"] for r in self.rows))
-        self.assertAlmostEqual(max(r["sr"] for r in self.rows), 8.34, places=2)
-        self.assertAlmostEqual(min(r["sr"] for r in self.rows if r["scale"] == 0.8), 6.87, places=2)
+        self.assertAlmostEqual(max(r["sr"] for r in self.rows), 9.14, places=2)
+        self.assertAlmostEqual(min(r["sr"] for r in self.rows if r["scale"] == 0.8), 7.5144, places=4)
 
     def test_slew_follows_the_tail_current_into_the_capacitor(self):
         ac = RUN.load(self.ID)["ac"]["good"]
         tail = {r["key"]: 1e6 * abs(ac[r["key"]]["ids_m5"]) for r in self.rows}
         rise = [r["sr_rise"] * r["c"] / tail[r["key"]] for r in self.rows]
         fall = [r["sr_fall"] * r["c"] / tail[r["key"]] for r in self.rows]
-        self.assertEqual((round(min(rise), 2), round(max(rise), 2)), (0.77, 0.94))
-        self.assertEqual((round(min(fall), 2), round(max(fall), 2)), (0.89, 1.02))
+        self.assertEqual((round(min(rise), 2), round(max(rise), 2)), (0.75, 0.93))
+        self.assertEqual((round(min(fall), 2), round(max(fall), 2)), (0.90, 1.02))
         self.assertEqual((round(min(tail.values()), 1), round(max(tail.values()), 1)), (18.5, 23.2))
         by = {r["key"]: r for r in self.rows}
         growth = [by[k[:4] + (0.8,)]["sr_rise"] / by[k[:4] + (1.2,)]["sr_rise"]
                   for k in by if k[4] == 1.0]
-        # 1.50 if the capacitor alone is charged, 1.27 if the load is too.
-        self.assertEqual((round(min(growth), 2), round(max(growth), 2)), (1.41, 1.46))
+        # 1.50 if the capacitor alone is charged, 1.26 if the load is too.
+        self.assertEqual((round(min(growth), 2), round(max(growth), 2)), (1.39, 1.45))
         worst = min(self.rows, key=lambda r: r["sr"])
         m = ac[worst["key"]]
-        self.assertAlmostEqual(1e6 * abs(m["ids_m10"]) / (1e12 * BENCH.CL + worst["c"]), 7.04, places=2)
-        self.assertAlmostEqual(tail[worst["key"]] / worst["c"], 5.32, places=2)
+        self.assertAlmostEqual(1e6 * abs(m["ids_m10"]) / (1e12 * BENCH.CL + worst["c"]), 7.51, places=2)
+        self.assertAlmostEqual(tail[worst["key"]] / worst["c"], 5.90, places=2)
 
-    def test_one_operating_point_scatters_with_solver_tolerance(self):
+    def test_operating_points_agree_across_passive_variants(self):
         groups = {}
         for r in self.rows:
             groups.setdefault(r["key"][0:1] + r["key"][2:4], []).append(r["margins"])
         spread = sorted(max(max(m[d] for m in g) - min(m[d] for m in g) for d in g[0])
                         for g in groups.values())
         self.assertEqual(len(spread), 45)
-        self.assertAlmostEqual(spread[-1], 0.186, places=3)
-        self.assertLess(spread[-2], 0.0045)
+        self.assertLess(spread[-1], 0.00011)
 
     def test_binding_corners_and_the_cold_crossing(self):
-        def low(res, scale):
-            r = min((r for r in self.rows if r["res"] == res and r["scale"] == scale),
-                    key=lambda r: r["pm"])
-            return round(r["pm"], 2), r["key"][0], r["key"][3]
-        self.assertEqual(low("bcs", 0.8), (70.0, "ss", 125.0))
-        self.assertEqual(low("wcs", 0.8), (70.59, "ff", -40.0))
-        self.assertEqual(low("typ", 0.8), (76.22, "ss", 125.0))
-        self.assertAlmostEqual(max(r["ugf"] for r in self.rows), 57.20, places=2)
-        self.assertAlmostEqual(max(r["pm"] for r in self.rows), 101.02, places=2)
+        for key in ("pm", "follower_pm"):
+            values = [(r["res"], round(r["pm"], 2), round(r["follower_pm"], 2),
+                       round(r["follower_pm"] - r["pm"], 2))
+                      for _, r in RUN.step_points(self.rows, key)[1:]]
+            self.assertEqual(values, [("typ", 74.29, 71.93, -2.36), ("bcs", 68.26, 65.97, -2.29),
+                                      ("wcs", 66.62, 67.53, 0.91)])
+        self.assertAlmostEqual(max(r["ugf"] for r in self.rows), 60.31, places=2)
+        self.assertAlmostEqual(max(r["follower_ugf"] for r in self.rows), 56.29, places=2)
 
     def test_step_limits_at_every_point(self):
         self.assertTrue(all(RUN.step_ok(r) for r in self.rows))
         worst = max(self.rows, key=lambda r: max(r["os_rise"], r["os_fall"]))
         self.assertEqual(worst["key"], ("ss", "bcs", 1.08, 125.0, 0.8))
-        self.assertAlmostEqual(100 * worst["os_rise"], 8.12, places=2)
-        self.assertAlmostEqual(1e9 * max(max(r["ts_rise"], r["ts_fall"]) for r in self.rows), 112.5)
+        self.assertAlmostEqual(100 * worst["os_rise"], 9.84, places=2)
+        self.assertAlmostEqual(100 * worst["os_fall"], 1.41, places=2)
+        self.assertAlmostEqual(1e9 * max(max(r["ts_rise"], r["ts_fall"]) for r in self.rows), 102.0)
         self.assertEqual([r["key"] for _, r in RUN.step_points(self.rows)],
-                         [("ss", "bcs", 1.08, 125.0, 0.8), ("ss", "typ", 1.08, 125.0, 0.8),
+                         [("ff", "wcs", 1.32, -40.0, 0.8), ("ss", "typ", 1.08, 125.0, 0.8),
                           ("ss", "bcs", 1.08, 125.0, 0.8), ("ff", "wcs", 1.32, -40.0, 0.8)])
+        self.assertEqual(RUN.step_points(self.rows, "follower_pm")[0][1]["key"], worst["key"])
+
+    def test_amplitude_probe_at_the_worst_follower_point(self):
+        path = COMPENSATION / "corners" / self.ID / "step-size.envelope.json"
+        points = json.loads(path.read_text())["corners"]
+        self.assertEqual(len(points), 18)
+        self.assertEqual({RUN.point_key(p) for p in points},
+                         {("ss", "bcs", 1.08, 125.0, s) for s in BENCH.SCALES})
+        overshoot = {}
+        for point in points:
+            self.assertEqual(point["status"], "pass")
+            p = point["params"]
+            m = {item["name"]: item["value"] for item in point["measurements"]}
+            rise = (m["v_max"] - m["v_hi"]) / (m["v_hi"] - m["v_lo0"])
+            fall = (m["v_lo1"] - m["v_min"]) / (m["v_hi"] - m["v_lo1"])
+            size = p["side"], p["rlen"], 2000 * p["halfstep"]
+            overshoot.setdefault(p["ccscale"], {})[size] = (round(100 * rise, 2), round(100 * fall, 2))
+        self.assertTrue(all(len(group) == 6 for group in overshoot.values()))
+        self.assertEqual(overshoot[0.8], {
+            (49, 28, 1): (4.14, 4.05), (49, 28, 10): (4.57, 3.67), (49, 28, 100): (9.82, 1.41),
+            (52, 27, 1): (3.07, 3.00), (52, 27, 10): (3.43, 2.68), (52, 27, 100): (8.11, 0.96)})
 
     def test_the_simulated_capacitor_and_resistor_follow_their_axes(self):
         c = {s: {round(r["c"], 4) for r in self.rows if r["scale"] == s} for s in BENCH.SCALES}
-        self.assertEqual(c, {0.8: {2.3128}, 1.0: {2.891}, 1.2: {3.4692}})
+        self.assertEqual(c, {0.8: {2.0856}, 1.0: {2.607}, 1.2: {3.1284}})
         r27 = {res: {round(r["r"]) for r in self.rows if r["res"] == res and r["temp"] == 27.0}
                for res in BENCH.RES}
-        self.assertEqual(r27, {"typ": {7048}, "bcs": {6168}, "wcs": {7982}})
+        self.assertEqual(r27, {"typ": {7307}, "bcs": {6394}, "wcs": {8275}})
 
     def test_dr0004_operating_points_and_gain_still_hold(self):
         import gzip
-        import json
-        import math
         dm, di = RUN.dr0004_delta(self.rows)
-        # Not zero, and not a circuit change: DR-0004's deck solves nine
-        # amplifiers at ngspice's default tolerance, and its own figures move
-        # by this much when the tolerance is tightened (DR-0005).
         self.assertAlmostEqual(dm, 0.2852, places=4)
         self.assertLess(di, 1e-4)
         old = json.loads(gzip.decompress(RUN.DR0004.read_bytes()))
+        ref = old["ff@125"]
+        hot = next(r for r in self.rows if r["key"] == ("ff", "wcs", 1.32, 125.0, 1.2))
+        for device, delta in (("m4c", dm), ("m8c", -0.2631)):
+            before = 1e3 * (abs(ref[f"vds_hi_{device}"]) - abs(ref[f"vdss_hi_{device}"]))
+            self.assertAlmostEqual(hot["margins"][device] - before, delta, places=4)
         gain = max(abs(r["a0"] - 20 * math.log10(abs(complex(
             old[f"{r['mos']}@{r['temp']:g}"][f"re_{RUN.DR0004_SUPPLY[r['vdd']]}_010"],
             old[f"{r['mos']}@{r['temp']:g}"][f"im_{RUN.DR0004_SUPPLY[r['vdd']]}_010"]))))
@@ -387,7 +479,6 @@ class Recorded(unittest.TestCase):
         self.assertAlmostEqual(max(r["idd"] for r in self.rows), 114.30, places=2)
 
     def test_the_tie_check_of_the_run_and_its_control(self):
-        import json
         tie = json.loads((COMPENSATION / "corners" / self.ID / "tie-check.json").read_text())
         self.assertEqual(tie, {"body_node": "0", "driven": True,
                                "control_body_node": "xdut.sub!", "control_driven": False})

@@ -100,15 +100,16 @@ independently.
 
 ## Decision
 
-Added after the grid run. Nothing above this line was changed.
+The second run uses the sizing rule recorded in `20cf136` and the original
+targets from `a45db51`.
 
-- **Capacitor:** one `cap_cmomi`, 52 µm × 52 µm, `mmin=1 mmax=4`,
+- **Capacitor:** one `cap_cmomi`, 49 µm × 49 µm, `mmin=1 mmax=4`,
   `feed=double`, `m=1`. `PLUS` is on the resistor side, towards the first
   stage, and `MINUS` is on `out` ([DR-0002](0002-compensation-capacitor.md)).
-  The model gives 2.891 pF.
-- **Resistor:** one `rppd`, 1 µm wide and 27 µm long, straight (`b=0`), `m=1`,
+  The model gives 2.607 pF.
+- **Resistor:** one `rppd`, 1 µm wide and 28 µm long, straight (`b=0`), `m=1`,
   between the first-stage output `o1` and the capacitor. The model gives
-  7.05 kΩ at `res_typ` and 27 °C. Its body terminal is on `vss`.
+  7.31 kΩ at `res_typ` and 27 °C. Its body terminal is on `vss`.
 - **No transistor is changed.** All 18 transistor cards of
   `design/netlist/opamp_fc.spice` are identical to those at DR-0004's run
   commit `73331cd`, so every device keeps the `ng` and `m` it had. The
@@ -117,114 +118,115 @@ Added after the grid run. Nothing above this line was changed.
 
 ## Result
 
-Record
-[`20270101-195137-550b414`](../../sim/compensation/records/20270101-195137-550b414.md).
-All 405 points converged and returned every measurement.
+The [new run](../../sim/compensation/records/20270101-205622-9c720c6.md)
+supersedes the [52/27 µm run](../../sim/compensation/records/20270101-195137-550b414.md).
+The earlier choice spent slew on a second layout allowance and measured
+phase margin only with the input at AC ground. The new run measures both
+loops. Each has one unity crossing at every point from 1 Hz to 1 GHz.
 
 | Quantity | Limit | Worst | At (MOS / resistor / °C / VDD / capacitor scale) | Points missing the limit | |
 |---|---|---|---|---|---|
 | DC gain | draft ≥ 60 dB | 79.78 dB | `ff` / `res_typ` / 125 / 1.08 V / × 1.20 | 0/405 | met |
-| Gain-bandwidth, \|A\|·f at 100 kHz | draft ≥ 4.74 MHz | 8.53 MHz | `ss` / `res_typ` / 125 / 1.08 V / × 1.20 | 0/405 | met |
-| Unity-gain frequency | draft ≥ 4.74 MHz | 8.40 MHz | `ss` / `res_bcs` / 125 / 1.08 V / × 1.20 | 0/405 | met |
-| Phase margin | ≥ 65° (draft 60° + 5° reserve) | 70.00° | `ss` / `res_bcs` / 125 / 1.08 V / × 0.80 | 0/405 | met |
-| Slew rate, slower edge | draft ≥ 7.51 V/µs | **4.72 V/µs** | `ss` / `res_wcs` / −40 / 1.08 V / × 1.20 | **318/405** | **unmet** |
-| Step overshoot | ≤ 10 % | 8.12 % | `ss` / `res_bcs` / 125 / 1.08 V / × 0.80 | 0/405 | met |
-| Step settling to ±1 % | ≤ 500 ns | 112.5 ns | `sf` / `res_wcs` / 125 / 1.08 V / × 1.20 | 0/405 | met |
+| Gain-bandwidth, \|A\|·f at 100 kHz | draft ≥ 4.74 MHz | 9.45 MHz | `ss` / `res_wcs` / 125 / 1.08 V / × 1.20 | 0/405 | met |
+| Unity-gain frequency | draft ≥ 4.74 MHz | 9.29 MHz | `ss` / `res_bcs` / 125 / 1.08 V / × 1.20 | 0/405 | met |
+| Phase margin, AC-grounded | ≥ 65° | 66.62° | `ff` / `res_wcs` / −40 / 1.32 V / × 0.80 | 0/405 | met |
+| Phase margin, follower | ≥ 65° | 65.97° | `ss` / `res_bcs` / 125 / 1.08 V / × 0.80 | 0/405 | met |
+| Slew rate, slower edge | draft ≥ 7.51 V/µs | **5.20 V/µs** | `ss` / `res_wcs` / −40 / 1.08 V / × 1.20 | **270/405** | **unmet** |
+| Step overshoot | ≤ 10 % | 9.84 % | `ss` / `res_bcs` / 125 / 1.08 V / × 0.80 | 0/405 | met |
+| Step settling to ±1 % | ≤ 500 ns | 102.0 ns | `sf` / `res_wcs` / 125 / 1.08 V / × 1.20 | 0/405 | met |
 
-At `tt`, `res_typ`, 27 °C, 1.20 V and the capacitor at its model value: 85.5 dB,
-14.1 MHz (|A|·f at 100 kHz), 94.7°, 6.30 V/µs.
+At `tt`, `res_typ`, 27 °C, 1.20 V and the capacitor at its model value,
+gain is 85.5 dB, gain-bandwidth is 15.6 MHz (|A|·f at 100 kHz), phase margin
+is 91.34° AC-grounded and 89.65° in the follower, and slew is 6.92 V/µs.
 
-The step at the points the issue names, all at capacitor × 0.80:
+The capacitor has no corner model and no mismatch. The multiplier sweep
+gives 2.086, 2.607 and 3.128 pF. Resistance ranges from 6.34 kΩ
+(`res_bcs`, −40 °C) to 8.44 kΩ (`res_wcs`, 125 °C).
 
-| Point | Phase margin | Overshoot, rise / fall | Settling, rise / fall |
-|---|---|---|---|
-| Worst phase margin of the grid, and of `res_bcs`: `ss`, 125 °C, 1.08 V | 70.00° | 8.12 % / 0.96 % | 71.0 / 40.0 ns |
-| Worst phase margin of `res_typ`: `ss`, 125 °C, 1.08 V | 76.22° | 4.00 % / 0.08 % | 67.5 / 51.5 ns |
-| Worst phase margin of `res_wcs`: `ff`, −40 °C, 1.32 V | 70.59° | 0.00 % / 0.00 % | 55.5 / 64.5 ns |
+### Phase margin and the unity-gain step
 
-The capacitor has no corner model and no mismatch. Its value was swept through
-the instance multiplier: 2.313, 2.891 and 3.469 pF. The resistor ran from
-6.11 kΩ (`res_bcs`, −40 °C) to 8.14 kΩ (`res_wcs`, 125 °C).
+Within each resistor corner the two benches reach their minima at the
+same point, always at capacitor × 0.80. The grid minima occur in different
+resistor corners. Δ compares the follower to the AC-grounded bench at the
+same point. Across all 405 points it ranges from −2.42° to +1.27°.
+
+| Worst point per resistor corner | AC-grounded | Follower | Δ | Overshoot, rise / fall | Settling, rise / fall |
+|---|---|---|---|---|---|
+| `res_bcs`, `ss`, 125 °C, 1.08 V | 68.26° | **65.97°** | −2.29° | 9.84 % / 1.41 % | 66.0 / 57.0 ns |
+| `res_typ`, `ss`, 125 °C, 1.08 V | 74.29° | 71.93° | −2.36° | 5.53 % / 0.12 % | 64.0 / 44.5 ns |
+| `res_wcs`, `ff`, −40 °C, 1.32 V | **66.62°** | 67.53° | +0.91° | 0.00 % / 0.00 % | 49.0 / 59.0 ns |
+
+At the worst follower point a two-pole approximation at 65.97° predicts
+about 4 % overshoot on either edge. The 100 mV rising step leaves just
+0.16 percentage points below the 10 % limit. The earlier 52/27 µm design
+also showed a split (8.12 % / 0.96 %), far from the 1.44 % predicted
+from its AC-grounded 70° or 2.76 % from its loaded 67.77°.
+
+A [step-size check](../../sim/compensation/records/20270101-205622-9c720c6.md#step-size-check)
+at that hot corner with tighter solver tolerances found 4.14 % / 4.05 %
+at 1 mV and 9.82 % / 1.41 % at 100 mV for 49/28 µm. The asymmetry grows
+with amplitude, consistent with large-signal behaviour. The small-signal
+margin alone cannot predict it. The check does not isolate a device.
 
 ### Slew rate misses the draft row
 
-318 of 405 points are below 7.51 V/µs. The draft figure is not lowered here.
+Slew is below 7.51 V/µs at 270 of 405 points. The rising edge is slower
+at every point. All 135 points at × 0.80 meet the row, the lowest by just
+0.0044 V/µs before rounding.
 
 | Capacitor scale | Slower-edge slew, min–max | Points below 7.51 V/µs |
 |---|---|---|
-| × 0.80 | 6.87–8.34 V/µs | 48/135 |
-| × 1.00 | 5.60–6.82 V/µs | 135/135 |
-| × 1.20 | 4.72–5.75 V/µs | 135/135 |
+| × 0.80 | 7.5144–9.1382 V/µs | 0/135 |
+| × 1.00 | 6.1676–7.4929 V/µs | 135/135 |
+| × 1.20 | 5.2022–6.3329 V/µs | 135/135 |
 
-The rising edge is the slower one at all 405 points. The limit is the
-**first-stage tail current charging the compensation capacitor**, not the
-second stage:
+The evidence points to the first-stage tail current charging Cc as a likely
+limit. Rising slew times Cc ranges from 0.75 to 0.93 of the DC tail current
+I(M5) (18.5–23.2 µA). Falling slew times Cc ranges from 0.90 to 1.02 of it.
+Reducing Cc from × 1.20 to × 0.80 increases rising slew by a factor of
+1.39–1.45. Charging Cc alone at constant current predicts 1.50, while
+charging Cc and the 2 pF load together predicts 1.26.
 
-- Rising-edge slew × capacitance is 0.77 to 0.94 of the tail current I(M5)
-  (18.5–23.2 µA) at every point. The falling edge is 0.89 to 1.02 of it.
-- From capacitor × 1.20 to × 0.80 the rising-edge slew grows by 1.41 to 1.46.
-  A 1/Cc law gives 1.50. Second-stage current into the load plus the capacitor
-  gives 1.27.
-- At the worst point the second stage (38.5 µA into 2 pF + 3.47 pF) would
-  allow 7.0 V/µs. The tail current into 3.47 pF allows 5.3 V/µs, and 4.72 was
-  measured.
+At the worst point, I(M5) divided by 3.128 pF gives 5.90 V/µs. The
+second-stage estimate using I(M10) of 38.5 µA into 2 pF plus 3.128 pF
+gives 7.51 V/µs. The measured value is 5.20 V/µs. These DC estimates
+cannot isolate the transient current paths.
 
-So the compensation choice cannot reach the draft row at these currents. Even
-at × 0.80 the worst point is 6.87 V/µs, and a capacitor small enough for
-7.51 V/µs at × 1.20 (about 1.6 pF nominal) does not hold the phase margin.
-Slew and bandwidth are tied by the input pair: slew ÷ (2π · gain-bandwidth) is
-the tail current over the pair's transconductance. The bandwidth is 1.8 times
-the draft row at its worst point and the slew is 0.63 times its row, so the
-pair has more transconductance per microamp than these two rows ask for
-together.
-
-Not evaluated here, because each changes a transistor size or a current and
-then needs DR-0004 and the DR-0003 rejection results rerun:
-
-- A narrower input pair at the same current: less transconductance, a smaller
-  capacitor for the same margin, more slew. It costs noise and offset.
-- More tail and folding current. The supply current is 95.5–114.3 µA against a
-  draft ≤ 119.7 µA, so 5.4 µA remains at the worst point.
-- A different draft slew row. That is a specification decision for issue #1,
-  not for this record.
-
-### The sizing rule was not followed to its end
-
-The rule above takes, among sizes that meet 65° at all 405 points, the one
-with the most slew. This size meets 65° with 5.00° to spare, so a smaller
-capacitor would also meet it and slew faster. **This size is not the one the
-rule selects.**
-
-The size came from single-point runs at the two corners that bind (below),
-aimed at 70° there. The aim came from a guessed layout load of 10 to 100 fF on
-nine nodes, which cost 2.5° to 5° in the same kind of run: as much as the
-whole reserve. That is a second allowance on top of the 5°, it was not in the
-targets section, and the guess behind it is not evidence.
-
-In those runs a 49 µm capacitor (about 2.6 pF) with a 28 µm resistor gave
-68.3° and 66.6° at the two corners, and was about the smallest that held 65°
-at both. It has not been run over the grid. Scaling by 1/Cc, it would lift the
-worst slew from 4.72 to about 5.3 V/µs, still below the draft row. Choosing it
-needs one more 405-point run.
+[Issue #37](https://github.com/2AMLogic/sg13cmos5l-opamp/issues/37) tracks
+the shortfall. A narrower input pair or more tail and folding current
+would need fresh DR-0004 headroom and DR-0003 rejection checks. Supply
+current is 95.5–114.3 µA against a draft ceiling of 119.7 µA. Any change
+to the draft belongs in issue #1.
 
 ## Why these sizes
 
-Two corners bind, both with the capacitor at × 0.80, and they pull the
-resistor in opposite directions.
+The [screen](../../sim/compensation/corners/20270101-205622-9c720c6/screen.csv)
+ruled out 30 of 40 pairs on phase margin. The table shows the points that
+decide between nearby sizes. Each margin cell lists AC-grounded / follower.
+The slew column is the upper bound at the one cold, slow point defined above.
 
-- **Hot, slow, low supply, `res_bcs`** (70.00°): the resistor is at its
-  smallest, so its zero gives the least phase lead. This corner wants a longer
-  resistor.
-- **Cold, fast, high supply, `res_wcs`** (70.59°): the resistor is at its
-  largest. Above the zero the loop gain stops falling, so the crossing moves
-  out to 57.2 MHz, 2.4 times |A|·f at 100 kHz, and towards the non-dominant
-  poles. This corner wants a shorter resistor.
+| Cc side / Rz length (µm) | Hot margin | Cold margin | Slew (V/µs) |
+|---|---|---|---|
+| 48 / 28 | 66.42° / **64.12°** | 65.90° / 66.75° | 5.476 |
+| 48 / 29 | 67.96° / 65.64° | **63.44° / 64.46°** | 5.475 |
+| 49 / 27 | 66.65° / **64.38°** | 69.15° / 69.87° | 5.203 |
+| **49 / 28** | **68.26° / 65.97°** | **66.62° / 67.53°** | **5.202** |
+| 49 / 29 | 69.83° / 67.51° | **64.08°** / 65.16° | 5.202 |
+| 50 / 27 | 67.80° / 65.54° | 69.65° / 70.41° | 5.033 |
+| 52 / 27 | 70.00° / 67.77° | 70.59° / 71.42° | 4.715 |
 
-A resistor long enough for the first corner is too long for the second unless
-the capacitor grows, and a larger capacitor costs slew. `rppd` was taken
-because the issue asks for a real PDK resistor model and it has three corner
-sections. A resistor that tracks the transistors instead of the sheet
-resistance was not evaluated.
+**49 / 28 µm wins within this search.** Its full-grid minimum of 5.2022 V/µs
+equals its bound. The next highest bound among qualifying candidates is
+5.0325 V/µs (50 / 27 µm). The new minimum improves on the earlier
+4.7153 V/µs by 10.3 %. No pair in the search meets both phase-margin
+requirements and the draft slew row.
+
+The two corners pull Rz in opposite directions. At hot `ss` / `res_bcs`,
+a longer strip adds phase lead. At cold `ff` / `res_wcs`, a longer strip
+pushes the crossing towards the non-dominant poles. With the chosen strip,
+the cold AC crossing is already at 60.3 MHz, 2.32 times |A|·f at 100 kHz.
+The follower crosses at 56.3 MHz there. The choice of `rppd` gives three
+PDK resistor corners. Other resistor types were outside this search.
 
 ## DR-0004 still holds
 
@@ -234,15 +236,15 @@ points:
 
 - Supply current differs by less than 0.0001 µA.
 - DC gain differs by at most 0.011 dB.
-- The largest change of any saturation margin is 0.285 mV, on M8C at `ff`,
-  125 °C, 1.32 V (+22.41 mV there, +22.15 mV here).
+- The largest change of any saturation margin is 0.2852 mV, on M4C at `ff`,
+  125 °C, 1.32 V (+477.3161 to +477.6013 mV). At that point M8C changes
+  by 0.2631 mV (+22.4125 to +22.1494 mV).
 
-The 0.285 mV is solver tolerance in DR-0004's deck, not a change in the
-circuit. One local run of that deck at `ff`, 125 °C reproduced its +22.41 mV
-at ngspice's default tolerance and gave +22.15 mV with `reltol=1e-6`. This
-bench gave +22.15 mV at both tolerances, with the ideal and with the real
-devices. Those six runs are probes, not recorded evidence. DR-0004's margins
-are therefore good to about 0.3 mV. Its +10 mV target is met in this run too:
+Solver tolerance can explain the M8C difference. A probe of DR-0004's
+deck at `ff`, 125 °C reproduced +22.41 mV at ngspice's default tolerance
+and gave +22.15 mV with `reltol=1e-6`. The earlier compensation bench gave
++22.15 mV at both tolerances with the ideal and real devices. Those probes
+were outside the recorded grid. The new run meets DR-0004's +10 mV target.
 
 | Device | Lowest margin over 405 points |
 |---|---|
@@ -251,10 +253,9 @@ are therefore good to about 0.3 mV. Its +10 mV target is met in this run too:
 | M8 | +21.04 mV |
 | M8C | +22.15 mV |
 
-This run also uses the default tolerance. At one of its 45 MOS, supply and
-temperature points (`tt`, −40 °C, 1.20 V) the nine resistor and capacitor
-variants, which share one operating point, differ by up to 0.19 mV in a
-margin. The other 44 agree to 0.004 mV.
+The new AC run uses the default tolerance. At each of the 45 MOS, supply
+and temperature points, the nine resistor and capacitor variants agree
+within 0.00011 mV in the stored saturation margins.
 
 ## Resistor body tie
 
@@ -274,14 +275,14 @@ report this; see
 ## What this does not show
 
 - **No layout and no extraction.** The 5° reserve is an allowance taken from
-  another circuit. The crossing reaches 57 MHz at the cold corner, where
+  another circuit. The AC crossing reaches 60.3 MHz at the cold corner, where
   wiring capacitance costs more phase than at the sibling's few megahertz.
 - **The capacitor model is unvalidated** against silicon, has one value at
   every corner and no mismatch. ± 20 % is a sweep, not a measured spread.
 - **Mismatch is off.** No Monte Carlo run of phase margin or slew.
 - **Gain margin is not measured.**
-- One load (2 pF, no resistor), one input common mode (VDD/2), one step size
-  (100 mV) and one closed-loop gain (1).
+- The grid covers one load (2 pF, no resistor), one input common mode
+  (VDD/2), one step size (100 mV) and one closed-loop gain (1).
 - Transients use Gear integration. Trapezoidal integration rings on the
   capacitor model's series inductance and made about 1 run in 15 thirty times
   slower; one point compared both ways gave the same edge times to 0.01 %.

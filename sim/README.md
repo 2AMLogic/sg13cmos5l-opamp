@@ -85,37 +85,54 @@ from `sim/`.
 
 ## Compensation
 
-`compensation/` measures loop gain, slew and a unity-gain step of
-`design/netlist/opamp_fc.spice` over 405 points: 5 MOS corners × 3 resistor
+`compensation/` measures open-loop gain, follower loop gain, slew and a
+unity-gain step of `design/netlist/opamp_fc.spice` over 405 points, with
+5 MOS corners × 3 resistor
 corners × 3 supplies × 3 temperatures × the capacitor at 0.80 / 1.00 / 1.20 of
 its model value. The limits are in
 [DR-0005](../spec/decision-records/0005-compensation.md).
 
+The [49 µm run](compensation/records/20270101-205622-9c720c6.md) used
+ngspice 47 and `klt` commit `e529ab2cdb5c` with `KLT_SIM_BACKEND=local-parallel`
+and `KLT_SIM_MAX_WORKERS=3`. The archived requests use paths relative to
+the request file for the OSDI objects built by `sim/tools/build-osdi.sh`.
+
 ```bash
 cd sim
 python3 compensation/bench.py     # decks from design/netlist; commit them
-python3 compensation/run.py       # tie check, three klt sim requests, record
+python3 compensation/screen.py    # optional sizing screen, prints CSV
+python3 compensation/run.py       # tie check, four klt sim requests, record
+python3 compensation/run.py --report <id>      # summary from stored data
 python3 compensation/run.py --reanalyze <id>   # new record from stored data
 ```
 
+- The sizing screen compares 40 pairs from DR-0005 at two phase-margin
+  corners and one slew corner. A failure at either margin corner eliminates
+  a pair. The single slew result is an upper bound on the grid minimum.
+- In `ac`, the 1 GH feedback inductor isolates the inverting input from
+  the output at AC. In `follower`, the output also drives the input gate.
+  The two AC passes of `klt sim`'s `tian` measurement inject a voltage in
+  series and a current into the input, one at a time. The 65° target applies
+  to both benches, each with one unity crossing and a 2 pF external load.
 - One amplifier per deck and one ngspice run per grid point. Supply is the
   request's `corners.supply_v`, the capacitor scale its `corners.params`, and
   each MOS × resistor corner one `corners.process` entry. `onejob.py` is not
   used: it folds the supplies into the deck.
 - The capacitor has no corner model. `bench.py` rewrites its multiplier to
-  `{ccscale}`, and every run also measures a stand-alone copy of the capacitor
-  and of the resistor, so the record shows the values that were simulated.
+  `{ccscale}`. The `ac` deck also measures stand-alone copies of the capacitor
+  and resistor so the record shows the values that were simulated.
 - A point that is missing, does not converge or lacks a measurement stays in
   the record as a failed point.
 - The transient decks use Gear integration. The `cap_cmomi` model has series
-  inductance; with the default trapezoidal method about one run in fifteen took
-  30 times longer, with the same edge times.
+  inductance. With the default trapezoidal method about one run in fifteen took
+  30 times longer. Edge times agreed to 0.01 % at the one point compared.
 - Before submitting, `run.py` reads ngspice's expanded listing of the loop-gain
   deck and checks that the resistor body inside the amplifier is on a driven
   node. It also runs the `sub!` default as a control and stops if that passes.
-  This is one local `ngspice -b` that solves nothing
+  These two local `ngspice -b` calls only expand the decks
   ([klayout-tools#12543](https://github.com/2AMLogic/klayout-tools/issues/12543)).
-- A fleet capacity refusal is retried; the refused job is cancelled first.
+- The batch backend retries capacity refusals after cancelling the refused job.
+  The record flags completed jobs reused by `--reuse-matching`.
 
 ## Shared workers
 
