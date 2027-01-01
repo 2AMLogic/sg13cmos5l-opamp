@@ -40,7 +40,7 @@ The [revised NMOS cascode bias](spec/decision-records/0004-nmos-cascode-bias.md)
 meets its headroom target over 45 points.
 [Compensation](spec/decision-records/0005-compensation.md) (proposed) uses a
 49 µm square metal-metal capacitor and a 1 µm × 28 µm polysilicon resistor
-from the PDK. Over [405 schematic points](sim/compensation/records/20270101-205622-9c720c6.md),
+from the PDK. Over [405 schematic points](sim/compensation/records/20270101-214034-1627ead.md),
 the minimum phase margin is 66.62° with the inverting input at AC ground
 and 65.97° in the unity-gain follower, which also drives the input gate.
 Both meet the 65° design target. **Slew misses the draft 7.51 V/µs row**

@@ -76,7 +76,9 @@ def checked_bench(directory: Path) -> None:
         deck = directory / f"{kind}.spice"
         if not deck.is_file() or deck.read_text() != "\n".join(lines) + "\n":
             raise SystemExit(f"{deck} does not match the current netlist and bench")
-    inputs = [directory, bench.NETLIST, HERE / "bench.py", HERE / "run.py", HERE.parent / "harness"]
+    inputs = [bench.NETLIST, HERE / "bench.py", HERE / "run.py", HERE.parent / "harness"]
+    if directory == bench.TB:
+        inputs.append(bench.TB)
     if git("status", "--porcelain", "--", *map(str, inputs)):
         raise SystemExit("commit the bench, harness and netlist first")
 
@@ -453,8 +455,10 @@ def record(record_id: str, rows: list[dict], tie: dict, headers: dict, pdk, comm
     ]
 
     def step_row(label: str, r: dict) -> str:
-        ac, follower = r.get("pm", math.nan), r.get("follower_pm", math.nan)
-        start = f"| {label} | {where(r)} | {ac:.2f} | {follower:.2f} | {follower - ac:+.2f} |"
+        ac = f"{r['pm']:.2f}" if "pm" in r else "—"
+        follower = f"{r['follower_pm']:.2f}" if "follower_pm" in r else "—"
+        delta = f"{r['follower_pm'] - r['pm']:+.2f}" if "pm" in r and "follower_pm" in r else "—"
+        start = f"| {label} | {where(r)} | {ac} | {follower} | {delta} |"
         if "os_rise" not in r:
             return f"{start} no result |||| **UNMET** |"
         return (f"{start} {100 * r['os_rise']:.2f} | "
@@ -624,8 +628,8 @@ def load(record_id: str) -> dict:
             for kind in (("ac", "slew", "step") if record_id == FIRST_RUN else KINDS)}
 
 
-def report(record_id: str) -> None:
-    s = summary(rows_of(load(record_id)))
+def report(record_id: str, rows: list[dict] | None = None) -> None:
+    s = summary(rows if rows is not None else rows_of(load(record_id)))
     print(record_id, "failed points:", s["failed"])
     if record_id in LEGACY_AC:
         print(LEGACY_NOTE)
@@ -649,11 +653,11 @@ def reanalyze(data_id: str) -> None:
     record_id = f"{dt.datetime.now(dt.timezone.utc):%Y%m%d-%H%M%S}-{commit}"
     headers = {k: json.loads((out / f"{k}.envelope.json").read_text()) for k in KINDS}
     tie = json.loads((out / "tie-check.json").read_text())
-    lines = record(record_id, rows_of(load(data_id)), tie, headers, find_pdk(HERE.parent),
-                   commit, out, data_id)
+    rows = rows_of(load(data_id))
+    lines = record(record_id, rows, tie, headers, find_pdk(HERE.parent), commit, out, data_id)
     (HERE / "records" / f"{record_id}.md").write_text("\n".join(lines) + "\n")
     print(record_id)
-    report(data_id)
+    report(data_id, rows)
 
 
 def main() -> None:
@@ -699,7 +703,7 @@ def main() -> None:
     (HERE / "records").mkdir(exist_ok=True)
     (HERE / "records" / f"{record_id}.md").write_text(
         "\n".join(record(record_id, rows, tie, headers, pdk, commit, out)) + "\n")
-    report(record_id)
+    report(record_id, rows)
 
 
 if __name__ == "__main__":

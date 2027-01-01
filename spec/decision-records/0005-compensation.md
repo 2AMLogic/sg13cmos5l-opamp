@@ -118,17 +118,26 @@ targets from `a45db51`.
 
 ## Result
 
-The [new run](../../sim/compensation/records/20270101-205622-9c720c6.md)
-supersedes the [52/27 µm run](../../sim/compensation/records/20270101-195137-550b414.md).
+The [49/28 µm run](../../sim/compensation/records/20270101-205622-9c720c6.md)
+superseded the [52/27 µm run](../../sim/compensation/records/20270101-195137-550b414.md).
 The earlier choice spent slew on a second layout allowance and measured
-phase margin only with the input at AC ground. The new run measures both
-loops. Each has one unity crossing at every point from 1 Hz to 1 GHz.
+phase margin only with the input at AC ground.
+
+The [repeat at 49/28 µm](../../sim/compensation/records/20270101-214034-1627ead.md)
+corrects the AC measurement. The earlier bench used wrapped phase and
+compared the first and last falling crossings. It could miss a rising
+crossing or report a negative margin as positive. The repeat uses
+`klt`'s `transfer` measurement of `v(out)/v(inp)` with continuous phase
+and counts both crossing directions. Each loop crosses unity once at
+every point from 1 Hz to 1 GHz. The AC margins changed by less than
+0.0003°. Interpolating against log frequency moved the minimum unity-gain
+frequency from 9.29 to 9.28 MHz.
 
 | Quantity | Limit | Worst | At (MOS / resistor / °C / VDD / capacitor scale) | Points missing the limit | |
 |---|---|---|---|---|---|
 | DC gain | draft ≥ 60 dB | 79.78 dB | `ff` / `res_typ` / 125 / 1.08 V / × 1.20 | 0/405 | met |
 | Gain-bandwidth, \|A\|·f at 100 kHz | draft ≥ 4.74 MHz | 9.45 MHz | `ss` / `res_wcs` / 125 / 1.08 V / × 1.20 | 0/405 | met |
-| Unity-gain frequency | draft ≥ 4.74 MHz | 9.29 MHz | `ss` / `res_bcs` / 125 / 1.08 V / × 1.20 | 0/405 | met |
+| Unity-gain frequency | draft ≥ 4.74 MHz | 9.28 MHz | `ss` / `res_bcs` / 125 / 1.08 V / × 1.20 | 0/405 | met |
 | Phase margin, AC-grounded | ≥ 65° | 66.62° | `ff` / `res_wcs` / −40 / 1.32 V / × 0.80 | 0/405 | met |
 | Phase margin, follower | ≥ 65° | 65.97° | `ss` / `res_bcs` / 125 / 1.08 V / × 0.80 | 0/405 | met |
 | Slew rate, slower edge | draft ≥ 7.51 V/µs | **5.20 V/µs** | `ss` / `res_wcs` / −40 / 1.08 V / × 1.20 | **270/405** | **unmet** |
@@ -200,7 +209,7 @@ to the draft belongs in issue #1.
 
 ## Why these sizes
 
-The [screen](../../sim/compensation/corners/20270101-205622-9c720c6/screen.csv)
+The [screen](../../sim/compensation/corners/20270101-214034-1627ead/screen.csv)
 ruled out 30 of 40 pairs on phase margin. The table shows the points that
 decide between nearby sizes. Each margin cell lists AC-grounded / follower.
 The slew column is the upper bound at the one cold, slow point defined above.

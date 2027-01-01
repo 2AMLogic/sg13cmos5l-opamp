@@ -15,6 +15,7 @@ from pathlib import Path
 from unittest import mock
 
 COMPENSATION = Path(__file__).resolve().parents[1] / "compensation"
+SIZING_RUN = "20270101-205622-9c720c6"
 
 
 def load():
@@ -65,7 +66,7 @@ class Decks(unittest.TestCase):
             self.assertNotEqual(changed.read_text(), original)
             with mock.patch.object(BENCH, "NETLIST", changed), mock.patch.object(RUN, "git", return_value=""):
                 with self.assertRaisesRegex(SystemExit, "ac.spice does not match the current netlist"):
-                    RUN.reanalyze("20270101-205622-9c720c6")
+                    RUN.reanalyze(SIZING_RUN)
 
     def test_ac_uses_continuous_transfer_phase_and_counts_both_directions(self):
         req = BENCH.request("ac", "ac.spice", Path("/osdi"))
@@ -378,8 +379,11 @@ class Runner(unittest.TestCase):
             return record.read_text()
 
     def test_missing_ac_point_writes_a_failure_record_then_exits_nonzero(self):
-        text = self.run_grid(parsed(drop={("ac", self.KEY): "missing"}), invalid=True)
+        p = parsed(drop={("ac", self.KEY): "missing"})
+        p["follower"]["good"][self.KEY] = {**FOLLOWER, "phase_margin_deg": 65.97}
+        text = self.run_grid(p, invalid=True)
         self.assertIn("**FAILED**: ac: missing", text)
+        self.assertIn("| — | 65.97 | — |", text)
         self.assertIn("simulation_error", text)
         pm = next(line for line in text.splitlines() if line.startswith("| Phase margin |"))
         self.assertIn("| 1/405 | **UNMET** |", pm)
@@ -408,7 +412,7 @@ class Runner(unittest.TestCase):
 class Recorded(unittest.TestCase):
     """The figures DR-0005 quotes, recomputed from the stored measurements."""
 
-    ID = "20270101-205622-9c720c6"
+    ID = "20270101-214034-1627ead"
 
     @classmethod
     def setUpClass(cls):
@@ -430,8 +434,23 @@ class Recorded(unittest.TestCase):
             self.assertEqual(deck.read_bytes(), (BENCH.TB / deck.name).read_bytes())
             req = json.loads((stored / f"{kind}.request.json").read_text())
             self.assertEqual(req["analysis"], BENCH.ANALYSES[kind])
-            if kind != "ac":
-                self.assertEqual(req["measurements"], BENCH.measurements()[kind])
+            self.assertEqual(req["measurements"], BENCH.measurements()[kind])
+
+    def test_transfer_repeat_reproduces_the_sizing_run(self):
+        previous = RUN.load(SIZING_RUN)
+        current = RUN.load(self.ID)
+        for kind in ("follower", "slew", "step"):
+            self.assertEqual(current[kind], previous[kind])
+        old = RUN.rows_of(previous)
+        self.assertEqual(len(old), 405)
+        self.assertTrue(all(not r["failed"] for r in old))
+        self.assertAlmostEqual(min(r["ugf"] for r in old), 9.29, places=2)
+        self.assertLess(max(abs(a["pm"] - b["pm"]) for a, b in zip(old, self.rows)), 0.0003)
+        for m in current["ac"]["good"].values():
+            self.assertEqual(m["unity_crossing_count"], 1)
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            RUN.report(SIZING_RUN)
+        self.assertIn("wrapped phase", output.getvalue())
 
     def test_previous_run_remains_readable_and_identifies_the_reused_step(self):
         first = RUN.rows_of(RUN.load(RUN.FIRST_RUN))
@@ -469,7 +488,7 @@ class Recorded(unittest.TestCase):
         self.assertEqual(self.worst("follower_pm"), (65.97, ("ss", "bcs", 1.08, 125.0, 0.8), 0, True))
         self.assertEqual(self.worst("a0"), (79.78, ("ff", "typ", 1.08, 125.0, 1.2), 0, True))
         self.assertEqual(self.worst("gbw")[0::2], (9.45, 0))
-        self.assertEqual(self.worst("ugf")[0::2], (9.29, 0))
+        self.assertEqual(self.worst("ugf")[0::2], (9.28, 0))
         self.assertEqual(self.worst("sr"), (5.20, ("ss", "wcs", 1.08, -40.0, 1.2), 270, False))
         # The margin over the target, before rounding.
         low = min(min(r["pm"], r["follower_pm"]) for r in self.rows)
@@ -518,7 +537,7 @@ class Recorded(unittest.TestCase):
                       for _, r in RUN.step_points(self.rows, key)[1:]]
             self.assertEqual(values, [("typ", 74.29, 71.93, -2.36), ("bcs", 68.26, 65.97, -2.29),
                                       ("wcs", 66.62, 67.53, 0.91)])
-        self.assertAlmostEqual(max(r["ugf"] for r in self.rows), 60.31, places=2)
+        self.assertAlmostEqual(max(r["ugf"] for r in self.rows), 60.30, places=2)
         self.assertAlmostEqual(max(r["follower_ugf"] for r in self.rows), 56.29, places=2)
 
     def test_step_limits_at_every_point(self):
@@ -534,7 +553,7 @@ class Recorded(unittest.TestCase):
         self.assertEqual(RUN.step_points(self.rows, "follower_pm")[0][1]["key"], worst["key"])
 
     def test_amplitude_probe_at_the_worst_follower_point(self):
-        path = COMPENSATION / "corners" / self.ID / "step-size.envelope.json"
+        path = COMPENSATION / "corners" / SIZING_RUN / "step-size.envelope.json"
         points = json.loads(path.read_text())["corners"]
         self.assertEqual(len(points), 18)
         self.assertEqual({RUN.point_key(p) for p in points},
