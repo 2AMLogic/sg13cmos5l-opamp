@@ -107,8 +107,7 @@ def run_mc(tb, pdk, points, n: int, seed: int, workdir: Path, log_dir: Path, tag
     body["monte_carlo"] = {"n": n, "seed": seed, "vary": "mismatch"}
     request = log_dir / f"{tag}.request.json"
     request.write_text(json.dumps(body, indent=2) + "\n")
-    envelope = _submit(pdk, request, workdir, tag,
-                       ["--backend", backend] if backend else [])
+    envelope = _submit(pdk, request, workdir, tag, backend)
     # "coverage" lists every sample again; it is megabytes at large n.
     header = {k: v for k, v in envelope.items()
               if k not in ("corners", "measurements", "coverage")}
@@ -117,11 +116,12 @@ def run_mc(tb, pdk, points, n: int, seed: int, workdir: Path, log_dir: Path, tag
                              [p.corner.name for p in points]), header
 
 
-def _submit(pdk, request: Path, workdir: Path, tag: str, extra=()) -> dict:
+def _submit(pdk, request: Path, workdir: Path, tag: str, backend: str | None = None) -> dict:
+    selected = backend or os.environ.get("KLT_SIM_BACKEND", "local")
     proc = subprocess.run(
         ["klt", "sim", "--format", "json",
-         *([] if "local" in extra else ["--wait-for-capacity", str(CAPACITY_WAIT_S)]),
-         *extra, "-o", str(workdir / tag), str(request)],
+         *(["--wait-for-capacity", str(CAPACITY_WAIT_S)] if selected == "batch" else []),
+         *(["--backend", backend] if backend else []), "-o", str(workdir / tag), str(request)],
         capture_output=True, text=True, check=False, cwd=workdir,
         env={**os.environ, "PDK_ROOT": str(pdk.path.parent), "PDK": pdk.variant},
     )

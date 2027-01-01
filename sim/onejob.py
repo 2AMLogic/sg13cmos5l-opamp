@@ -11,6 +11,7 @@ the fragment nor the manifest (params, options, analyses, measures) may use
 """
 
 import json
+import math
 import re
 from pathlib import Path
 
@@ -53,16 +54,33 @@ def run(tb, pdk, points, work: Path) -> tuple[dict, dict]:
             break
         print(f"attempt {attempt + 1}: fleet has no capacity", flush=True)
     (work / "grid.envelope.json").write_text(json.dumps(envelope) + "\n")
-    out = {}
-    for c in envelope.get("corners") or []:
-        values = {m["name"]: float(m["value"]) for m in c.get("measurements") or []
-                  if m.get("value") is not None}
-        if c.get("status") == "pass" and not set(tb.measure) - set(values):
-            out[(c["process"], float(c["temperature_c"]))] = values
     wanted = {(p.corner.name, p.temp_c) for p in points}
-    if set(out) != wanted:
-        raise SystemExit(f"{len(wanted - set(out))} of {len(wanted)} points missing or "
-                         f"failed: {json.dumps(envelope.get('error'))[-600:]}")
+    out = parse_grid(envelope, wanted, set(tb.measure))
     header = {k: v for k, v in envelope.items()
               if k not in ("corners", "measurements", "coverage")}
     return out, header
+
+
+def parse_grid(envelope: dict, wanted: set, names: set[str]) -> dict:
+    """Require one converged point and every finite measurement for each key."""
+    if envelope.get("status") != "pass":
+        raise SystemExit(f"grid failed: {json.dumps(envelope.get('error'))[-600:]}")
+    out = {}
+    for c in envelope.get("corners") or []:
+        key = (c["process"], float(c["temperature_c"]))
+        if key not in wanted or key in out or c.get("status") != "pass":
+            raise SystemExit(f"unexpected, repeated or failed point {key}")
+        values = {}
+        for m in c.get("measurements") or []:
+            name = m["name"]
+            if name in values or m.get("value") is None or m.get("status") != "pass":
+                raise SystemExit(f"{key}: repeated or failed measurement {name}")
+            values[name] = float(m["value"])
+            if not math.isfinite(values[name]):
+                raise SystemExit(f"{key}: non-finite measurement {name}")
+        if names - values.keys():
+            raise SystemExit(f"{key}: missing measurements {names - values.keys()}")
+        out[key] = values
+    if wanted - out.keys():
+        raise SystemExit(f"missing points {wanted - out.keys()}")
+    return out

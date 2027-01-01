@@ -30,9 +30,10 @@ CL = 2e-12
 F_START, DECADES, PER_DECADE = 0.1, 10, 10
 NPOINTS = DECADES * PER_DECADE + 1
 DEVICES = {"m1": "n", "m2": "n", "m5": "n", "m3": "p", "m4": "p", "m3c": "p", "m4c": "p",
-           "m7c": "n", "m8c": "n", "m7": "n", "m8": "n", "m10": "p", "m9": "n"}
+           "m7c": "n", "m8c": "n", "m7": "n", "m8": "n", "m10": "p", "m9": "n",
+           "mb1": "n", "mb2": "n", "mbp": "p", "mb3": "n", "mbpc": "p"}
 #: PMOS devices whose drain current comes from VDD (ibias is added separately).
-FROM_VDD = {"m3": "p", "m4": "p", "m10": "p", "mbp": "p", "mbpc": "p", "mb4": "p"}
+FROM_VDD = ("m3", "m4", "m10", "mbp", "mbpc")
 MODEL = {"n": "sg13_lv_nmos", "p": "sg13_lv_pmos"}
 
 
@@ -81,19 +82,15 @@ def measures() -> dict[str, str]:
         for dev, pol in DEVICES.items():
             for q in ("vds", "vdss", "ids"):
                 out[f"{q}_{s}_{dev}"] = op(d, dev, pol, q)
-        for dev, pol in FROM_VDD.items():
-            out.setdefault(f"ids_{s}_{dev}", op(d, dev, pol, "ids"))
     return out
 
 
-def main():
-    TB.mkdir(parents=True, exist_ok=True)
-    (TB / "dcgain.spice").write_text("\n".join(fragment()) + "\n")
-    manifest = {
+def manifest() -> dict:
+    return {
         "name": "dc-gain",
         "netlist": "dcgain.spice",
-        "description": "Open-loop DC gain of opamp_fc over 45 points.",
-        "claim": "Schematic DC gain against the draft 60 dB target.",
+        "description": "Open-loop DC gain and MOS saturation margins over 45 points.",
+        "claim": "Schematic gain against the draft 60 dB target and headroom per DR-0004.",
         "nominal_supply_v": 1.2,
         "supply_tolerance": 0,
         "temperatures_c": [-40, 27, 125],
@@ -103,7 +100,12 @@ def main():
         "evidence": {"record_kind": "characterization",
                      "data_provenance": "schematic"},
     }
-    (TB / "tb.json").write_text(json.dumps(manifest, indent=1) + "\n")
+
+
+def main():
+    TB.mkdir(parents=True, exist_ok=True)
+    (TB / "dcgain.spice").write_text("\n".join(fragment()) + "\n")
+    (TB / "tb.json").write_text(json.dumps(manifest(), indent=1) + "\n")
 
 
 if __name__ == "__main__":

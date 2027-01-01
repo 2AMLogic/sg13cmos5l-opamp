@@ -2,26 +2,24 @@
 .subckt opamp_fc vdd vss inn inp out ibias
 XM1 f1 inn tail vss sg13_lv_nmos w=60u l=1.04u ng=6 m=1 mm_ok=1
 XM2 f2 inp tail vss sg13_lv_nmos w=60u l=1.04u ng=6 m=1 mm_ok=1
-XM5 tail ibias vss vss sg13_lv_nmos w=12.5u l=2.08u ng=2 m=4 mm_ok=1
+XM5 tail ibias vss vss sg13_lv_nmos w=8u l=2.08u ng=2 m=4 mm_ok=1
 XM3 f1 vbp vdd vdd sg13_lv_pmos w=6.6u l=1.04u ng=1 m=4 mm_ok=1
 XM4 f2 vbp vdd vdd sg13_lv_pmos w=6.6u l=1.04u ng=1 m=4 mm_ok=1
 XM3C n1 vbpc f1 vdd sg13_lv_pmos w=20u l=0.52u ng=2 m=1 mm_ok=1
 XM4C o1 vbpc f2 vdd sg13_lv_pmos w=20u l=0.52u ng=2 m=1 mm_ok=1
-XM7C n1 vbnc c7 vss sg13_lv_nmos w=10u l=0.52u ng=1 m=1 mm_ok=1
-XM8C o1 vbnc c8 vss sg13_lv_nmos w=10u l=0.52u ng=1 m=1 mm_ok=1
-XM7 c7 n1 vss vss sg13_lv_nmos w=10u l=2.08u ng=1 m=1 mm_ok=1
-XM8 c8 n1 vss vss sg13_lv_nmos w=10u l=2.08u ng=1 m=1 mm_ok=1
-XM10 out vbp vdd vdd sg13_lv_pmos w=7.5u l=1.04u ng=1 m=5 mm_ok=1
-XM9 out o1 vss vss sg13_lv_nmos w=8u l=1.04u ng=1 m=1 mm_ok=1
+XM7C n1 n1 c7 vss sg13_lv_nmos w=10u l=0.52u ng=1 m=1 mm_ok=1
+XM8C o1 n1 c8 vss sg13_lv_nmos w=10u l=0.52u ng=1 m=1 mm_ok=1
+XM7 c7 c7 vss vss sg13_lv_nmos w=10u l=2.08u ng=1 m=1 mm_ok=1
+XM8 c8 c7 vss vss sg13_lv_nmos w=10u l=2.08u ng=1 m=1 mm_ok=1
+XM10 out vbp vdd vdd sg13_lv_pmos w=7.5u l=1.04u ng=1 m=7 mm_ok=1
+XM9 out o1 vss vss sg13_lv_nmos w=5.4u l=1.04u ng=1 m=1 mm_ok=1
 Cc zc out 2.5p m=1
 Rz o1 zc 3.5k m=1
-XMB1 ibias ibias vss vss sg13_lv_nmos w=12.5u l=2.08u ng=2 m=2 mm_ok=1
-XMB2 vbp ibias vss vss sg13_lv_nmos w=12.5u l=2.08u ng=2 m=1 mm_ok=1
+XMB1 ibias ibias vss vss sg13_lv_nmos w=8u l=2.08u ng=2 m=2 mm_ok=1
+XMB2 vbp ibias vss vss sg13_lv_nmos w=8u l=2.08u ng=2 m=1 mm_ok=1
 XMBP vbp vbp vdd vdd sg13_lv_pmos w=7.5u l=1.04u ng=1 m=1 mm_ok=1
-XMB3 vbpc ibias vss vss sg13_lv_nmos w=12.5u l=2.08u ng=2 m=1 mm_ok=1
+XMB3 vbpc ibias vss vss sg13_lv_nmos w=8u l=2.08u ng=2 m=1 mm_ok=1
 XMBPC vbpc vbpc vdd vdd sg13_lv_pmos w=1.2u l=1.04u ng=1 m=1 mm_ok=1
-XMB4 vbnc vbp vdd vdd sg13_lv_pmos w=7.5u l=1.04u ng=1 m=1 mm_ok=1
-XMBNC vbnc vbnc vss vss sg13_lv_nmos w=1.3u l=2.08u ng=1 m=1 mm_ok=1
 .ends
 Vdd_d_lo vdd_d_lo 0 dc 1.08 ac 0
 Vcm_d_lo inp_d_lo 0 dc 0.54 ac 1

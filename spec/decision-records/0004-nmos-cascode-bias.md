@@ -32,3 +32,27 @@ voltage. On the other side, M9 sets o1 at about 298 mV for a stack that
 needs 197 + 167 mV even before the reserve. Moving c7 and c8 by adjusting
 MBNC alone would redistribute each stack's voltage. Both stacks need
 more total headroom or lower saturation voltages.
+
+## Decision
+
+Use a self-biased cascoded current mirror in the folded first stage.
+Keep the dimensions of M7, M7C, M8 and M8C.
+
+- Diode-connect M7 at c7 and M7C at n1. The reference side now develops
+  Vgs7 + Vgs7C at n1. M8 takes its gate from c7 and M8C from n1, so c8
+  follows c7 to first order as branch current and temperature change. The
+  pair no longer needs vbnc, MB4 or MBNC. Raising n1 costs M3C headroom,
+  especially at low supply, so check the PMOS cascodes too.
+- The output side still needs enough o1 voltage for both M8 and M8C.
+  Narrow M9 from 8 to 5.4 µm and increase M10 from five to seven parallel
+  units. The increased current density in M9 raises its required Vgs
+  (= o1). The extra load current helps retain second-stage transconductance
+  at the higher overdrive. Removing MB4 offsets part of that current cost.
+- Raise the diode-connected reference MB1's own Vds at fixed 10 µA by
+  reducing unit width from 12.5 to 8 µm. Use the same unit for MB2, MB3
+  and M5, keeping two fingers and the 2:1:1:4 mirror ratios. Finite output
+  resistance means actual branch currents can still change.
+
+Keep the ideal 2.5 pF and 3.5 kΩ compensation placeholders. Issue #6 is
+open and can build on this bias. With a real series resistor its check
+covers 135 points including all three resistor corners.
