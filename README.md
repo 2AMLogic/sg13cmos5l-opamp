@@ -36,15 +36,18 @@ Design stage: schematic-sim
 Nothing has been taped out or laid out as an amplifier, and the targets
 below are still drafts. The topology (folded-cascode first stage, common-source
 second stage) is [proposed, not ratified](spec/decision-records/0003-amplifier-topology.md).
-The [revised NMOS cascode bias](spec/decision-records/0004-nmos-cascode-bias.md)
-meets its headroom target over 45 points.
-[Compensation](spec/decision-records/0005-compensation.md) (proposed) uses a
-49 µm square metal-metal capacitor and a 1 µm × 28 µm polysilicon resistor
-from the PDK. Over [405 schematic points](sim/compensation/records/20270101-214034-1627ead.md),
-the minimum phase margin is 66.62° with the inverting input at AC ground
-and 65.97° in the unity-gain follower, which also drives the input gate.
-Both meet the 65° design target. **Slew misses the draft 7.51 V/µs row**
-at 270 of 405 points, with a minimum of 5.20 V/µs.
+The [revised input pair and compensation](spec/decision-records/0005-compensation.md#slew-revision-for-issue-37)
+use a 38 µm square metal-metal capacitor and a 1 µm × 37.5 µm polysilicon
+resistor. **All [405 schematic points](sim/compensation/records/20270101-233203-28e14bf.md)
+meet the draft 7.51 V/µs slew limit and the 65° phase-margin target.**
+The slowest edge is 8.2359 V/µs. Minimum phase margin is 67.72° with the
+inverting input at AC ground and 66.90° in the unity-gain follower.
+
+The NMOS stacks meet their [headroom target at all 45 points](sim/dc-gain/records/20270101-233209-28e14bf.md).
+With the resized pair, worst CMRR fell from 55.28 to 51.18 dB and PSRR+
+from 55.38 to 51.49 dB. Both still clear the draft 50 dB on the
+[27-point mismatch grid](sim/dc-gain/records/mc-20270101-233219-28e14bf.md)
+at mid-supply.
 
 The nearest existing design is
 [sg13g2-opamp](https://github.com/2AMLogic/sg13g2-opamp), a two-stage amplifier
@@ -55,9 +58,6 @@ its gain, common-mode rejection and supply rejection are too low.
 
 Not here, and what each item waits on:
 
-- **No finished schematic.** [Issue #37](https://github.com/2AMLogic/sg13cmos5l-opamp/issues/37)
-  tracks the slew shortfall. The measurements point to the first-stage
-  tail current charging the compensation capacitor as a likely limit.
 - **Further verification.** Gain, gain-bandwidth, phase margin, slew rate and
   a unity-gain step are recorded on the schematic, without mismatch. Noise,
   offset and ranges still need amplifier simulations. The

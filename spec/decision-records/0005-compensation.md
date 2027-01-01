@@ -2,6 +2,9 @@
 
 Status: proposed
 
+The [slew revision for issue #37](#slew-revision-for-issue-37) supersedes
+the original input-pair and compensation sizes below. The limits still apply.
+
 Issue #6. A process record: it chooses the compensation devices and the margin
 they are designed to. It changes no spec row or bound. The 60° phase margin,
 4.74 MHz gain-bandwidth, 7.51 V/µs slew and 60 dB gain figures used here are
@@ -334,3 +337,92 @@ search above. It makes no claim of an optimum.
   area increases mismatch risk. Offset and noise need separate measurements.
 - Increase Rz to restore phase lead at hot `ss`. Check the cold `ff`
   crossing as well, since increasing Rz there costs phase margin.
+
+### What changed the limiting corners
+
+The [controlled comparison](../../sim/compensation/corners/20270101-233203-28e14bf/slew-screen.csv)
+uses the two input pairs with the same six Cc/Rz combinations. Run
+`python3 compensation/screen.py --slew` from `sim/`. Hot and cold are
+the two × 0.80 margin corners defined above. The slew column uses cold
+`ss`, `res_wcs`, 1.08 V, × 1.20. Margin cells give AC-grounded / follower.
+
+| M1/M2 W/L (µm) | Cc side / Rz length (µm) | Hot (°) | Cold (°) | Slower edge (V/µs) |
+|---|---|---|---|---|
+| 60/1.04 | 49 / 28 | 68.26 / 65.97 | 66.62 / 67.53 | 5.2022 |
+| 60/1.04 | 38 / 28 | 49.76 / 47.52 | 57.90 / 58.13 | 8.2514 |
+| 60/1.04 | 38 / 37.5 | 60.55 / 58.28 | 40.62 / 42.18 | 8.2377 |
+| 15/2.08 | 38 / 28 | 59.80 / 57.79 | 80.02 / 78.48 | 8.2506 |
+| 15/2.08 | 38 / 37 | 68.58 / 66.45 | 68.63 / 68.23 | 8.2367 |
+| **15/2.08** | **38 / 37.5** | **69.03 / 66.90** | **67.72 / 67.36** | **8.2359** |
+| 15/2.08 | 38 / 38 | 69.47 / 67.34 | 66.80 / 66.48 | 8.2352 |
+
+Reducing Cc alone fixes slew at the old limiting point but loses margin
+at both ends. The resized pair restores cold margin, leaving room to
+lengthen Rz for the hot corner. Of the three passing lengths around
+37.5 µm, the middle one has the largest minimum margin in this screen.
+Their slew results differ by less than 0.002 V/µs.
+
+At the old slew corner the modelled Cc drops from 3.1284 to 1.8551 pF
+and M5's DC current **falls** from 18.46 to 17.80 µA. The change in
+capacitance explains the improvement without requiring extra tail bias.
+The DC current alone cannot identify all transient current paths. At
+typical process, 27 °C and 1.20 V, |A|·f at 100 kHz changes only from
+15.62 to 15.68 MHz at nominal Cc.
+
+### Verification on the resized pair
+
+Use the [schematic](../../design/opamp_fc.sch) and
+[matching export](../../design/netlist/opamp_fc.spice) at `28e14bf`.
+`klt netlist --check` reproduced the export. The
+[405-point record](../../sim/compensation/records/20270101-233203-28e14bf.md)
+includes both edges at each point and links the requests, decks and
+[stored timings and loop measurements](../../sim/compensation/corners/20270101-233203-28e14bf/measurements.json.gz).
+
+Use the #6 open-loop test into 2 pF without a resistive load. Drive
+the inputs ±0.3 V in antiphase about VDD/2. On each output edge take
+0.30 V divided by the time between VDD/2 − 0.15 V and VDD/2 + 0.15 V.
+Compare the smaller absolute slope before rounding. Rising is slower
+at every point. Both minima occur at `ss`, `res_wcs`, −40 °C, 1.08 V,
+Cc × 1.20. The rise takes 36.4258 ns and the fall 30.8968 ns.
+
+| Cc scale | Modelled pF | Minimum rise (V/µs) | Minimum fall (V/µs) | Below 7.51 V/µs |
+|---|---|---|---|---|
+| 0.80 | 1.2367 | 10.1367 | 14.8241 | 0/135 |
+| 1.00 | 1.5459 | 9.2854 | 11.7402 | 0/135 |
+| 1.20 | 1.8551 | **8.2359** | 9.7097 | 0/135 |
+
+Both 1 Hz–1 GHz sweeps have **one 0 dB crossing at every point**.
+All 405 margins in each loop clear 65° before rounding.
+
+| Loop | Minimum margin | MOS / resistor / °C / VDD / Cc scale |
+|---|---|---|
+| Inverting input at AC ground | 67.7151° | `ff` / `res_wcs` / −40 / 1.32 V / × 0.80 |
+| Follower including input gate load | 66.8964° | `ss` / `res_bcs` / 125 / 1.08 V / × 0.80 |
+
+The 100 mV follower step meets both limits at all 405 points. The
+largest overshoot is 7.18% at the worst follower margin. The longest
+settling time is 97.5 ns at `sf`, `res_wcs`, 125 °C, 1.08 V, × 1.20.
+
+### Headroom and rejection tradeoffs
+
+The [earlier headroom](../../sim/dc-gain/records/20270101-142830-73331cd.md)
+and [paired rejection](../../sim/dc-gain/records/mc-20270101-142834-73331cd.md)
+figures at `73331cd` apply only to the original input pair. Use these
+reruns for the new sizing.
+
+- [DR-0004 headroom](../../sim/dc-gain/records/20270101-233209-28e14bf.md)
+  across 45 points gives minimum margins of +23.57, +32.30, +22.76
+  and +18.30 mV for M7, M7C, M8 and M8C respectively. All clear +10 mV.
+  Minimum gain drops from 79.78 to 75.87 dB. Supply current including the
+  reference is 95.51–114.28 µA.
+- [DR-0003 paired rejection](../../sim/dc-gain/records/mc-20270101-233219-28e14bf.md)
+  uses 200 matched draws per point, at `tt`, `ss` and `ff` × three
+  temperatures × three supplies. Worst CMRR drops from 55.28 to 51.18 dB
+  and PSRR+ from 55.38 to 51.49 dB, both at `ss`, −40 °C and 1.08 V.
+  These mean + 3σ bounds on linear ratios still clear the draft 50 dB
+  at VCM = VDD/2 with an ideal reference. They leave little margin.
+  This sample excludes `sf`, `fs` and common-mode excursions.
+
+The slew and margin results use the schematic with mismatch off.
+Extraction, noise and amplifier offset remain open. Recheck the slew
+measurement if issue #1 ratifies a different voltage window or limit.

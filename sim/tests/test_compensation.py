@@ -16,6 +16,7 @@ from unittest import mock
 
 COMPENSATION = Path(__file__).resolve().parents[1] / "compensation"
 SIZING_RUN = "20270101-205622-9c720c6"
+SLEW_RUN = "20270101-233203-28e14bf"
 
 
 def load():
@@ -62,11 +63,11 @@ class Decks(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             changed = Path(tmp) / "opamp_fc.spice"
             original = BENCH.NETLIST.read_text()
-            changed.write_text(original.replace("w=49u l=49u", "w=48u l=48u"))
+            changed.write_text(original.replace("w=38u l=38u", "w=39u l=39u"))
             self.assertNotEqual(changed.read_text(), original)
             with mock.patch.object(BENCH, "NETLIST", changed), mock.patch.object(RUN, "git", return_value=""):
                 with self.assertRaisesRegex(SystemExit, "ac.spice does not match the current netlist"):
-                    RUN.reanalyze(SIZING_RUN)
+                    RUN.reanalyze(SLEW_RUN)
 
     def test_ac_uses_continuous_transfer_phase_and_counts_both_directions(self):
         req = BENCH.request("ac", "ac.spice", Path("/osdi"))
@@ -299,6 +300,31 @@ class Results(unittest.TestCase):
         self.assertNotIn("sr", row)
         self.assertFalse(RUN.step_ok(row))
 
+    def test_the_slower_edge_is_compared_before_rounding(self):
+        for edge in ("t_rise", "t_fall"):
+            p = parsed()
+            p["slew"]["good"][self.KEY] = {**SLEW, edge: 0.30 / 7.5099e6}
+            check = RUN.summary(RUN.rows_of(p))["checks"]["sr"]
+            self.assertEqual(round(check["worst"]["sr"], 2), 7.51)
+            self.assertFalse(check["met"])
+            self.assertEqual([r["key"] for r in check["misses"]], [self.KEY])
+
+    def test_replay_rejects_missing_or_nonfinite_measurements(self):
+        for kind, field, metric in (("slew", "t_fall", "sr"), ("slew", "t_rise", "sr"),
+                                    ("ac", "phase_margin_deg", "pm"),
+                                    ("follower", "phase_margin_deg", "follower_pm")):
+            for value in (None, math.nan, math.inf):
+                p = parsed()
+                m = p[kind]["good"][self.KEY].copy()
+                if value is None:
+                    del m[field]
+                else:
+                    m[field] = value
+                p[kind]["good"][self.KEY] = m
+                result = RUN.summary(RUN.rows_of(p))
+                self.assertEqual(result["failed"], 1)
+                self.assertFalse(result["checks"][metric]["met"])
+
     def test_follower_is_checked_independently_before_rounding(self):
         for change in ({"phase_margin_deg": 64.999}, {"unity_crossing_count": 2}):
             p = parsed()
@@ -359,9 +385,9 @@ class Runner(unittest.TestCase):
             records.mkdir()
             prior = records / "20270101-120000-abc.md"
             prior.write_text("failed point")
-            RUN.reanalyze(SIZING_RUN)
+            RUN.reanalyze(SLEW_RUN)
             self.assertEqual(prior.read_text(), "failed point")
-            self.assertIn(SIZING_RUN, (records / "20270101-120001-abc.md").read_text())
+            self.assertIn(SLEW_RUN, (records / "20270101-120001-abc.md").read_text())
 
     def run_grid(self, points, *, invalid):
         def submit(kind, pdk, work):
@@ -448,7 +474,7 @@ class Recorded(unittest.TestCase):
         stored = COMPENSATION / "corners" / self.ID
         for kind in RUN.KINDS:
             deck = stored / f"{kind}.spice"
-            self.assertEqual(deck.read_bytes(), (BENCH.TB / deck.name).read_bytes())
+            self.assertEqual(deck.read_bytes(), (stored.parent / SIZING_RUN / deck.name).read_bytes())
             req = json.loads((stored / f"{kind}.request.json").read_text())
             self.assertEqual(req["analysis"], BENCH.ANALYSES[kind])
             self.assertEqual(req["measurements"], BENCH.measurements()[kind])
@@ -494,7 +520,9 @@ class Recorded(unittest.TestCase):
         self.assertEqual(len(bounds), 10)
         self.assertNotIn((48, 28), bounds)
         self.assertEqual(max(bounds, key=bounds.get), (49, 28))
-        cc, rz = BENCH.compensation()
+        deck = (COMPENSATION / "corners" / self.ID / "ac.spice").read_text().splitlines()
+        cc, rz = [next(line.split() for line in deck if line.startswith(name))
+                  for name in ("XCc ", "XRz ")]
         self.assertTrue({"w=49u", "l=49u"} <= set(cc))
         self.assertTrue({"w=1u", "l=28u"} <= set(rz))
         self.assertAlmostEqual(min(r["sr"] for r in self.rows), bounds.pop((49, 28)))
@@ -625,6 +653,68 @@ class Recorded(unittest.TestCase):
         tie = json.loads((COMPENSATION / "corners" / self.ID / "tie-check.json").read_text())
         self.assertEqual(tie, {"body_node": "0", "driven": True,
                                "control_body_node": "xdut.sub!", "control_driven": False})
+
+
+class SlewRevision(unittest.TestCase):
+    """Check the revised circuit against the unrounded measurements (#37)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.archive = COMPENSATION / "corners" / SLEW_RUN
+        cls.raw = RUN.load(SLEW_RUN)
+        cls.rows = RUN.rows_of(cls.raw)
+
+    def test_grid_and_decks_match_the_current_circuit(self):
+        self.assertEqual(len(self.rows), 405)
+        for kind in RUN.KINDS:
+            deck = f"{kind}.spice"
+            self.assertEqual((self.archive / deck).read_bytes(), (BENCH.TB / deck).read_bytes())
+            request = json.loads((self.archive / f"{kind}.request.json").read_text())
+            self.assertEqual(request, BENCH.request(kind, deck, Path("../../../build/osdi")))
+            self.assertEqual(set(self.raw[kind]["good"]), set(BENCH.keys()))
+            self.assertFalse(self.raw[kind]["bad"])
+        self.assertEqual((BENCH.CL, BENCH.SLEW_DRIVE, BENCH.SLEW_WINDOW), (2e-12, 0.3, 0.15))
+        self.assertEqual(BENCH.AC_ARGS, "dec 50 1 1e9")
+        self.assertEqual((RUN.DRAFT_SLEW_V_US, RUN.PM_TARGET_DEG), (7.51, 65))
+
+    def test_both_edges_and_both_loops_at_every_point(self):
+        for r in self.rows:
+            self.assertFalse(r["failed"], r["key"])
+            m = self.raw["slew"]["good"][r["key"]]
+            for edge in ("rise", "fall"):
+                self.assertAlmostEqual(r[f"sr_{edge}"], 0.30e-6 / m[f"t_{edge}"])
+                self.assertGreaterEqual(r[f"sr_{edge}"], 7.51, r["key"])
+            self.assertEqual(r["sr"], min(r["sr_rise"], r["sr_fall"]))
+            self.assertLess(r["sr_rise"], r["sr_fall"])
+            for kind in ("ac", "follower"):
+                loop = self.raw[kind]["good"][r["key"]]
+                self.assertEqual(loop["unity_crossing_count"], 1, r["key"])
+                self.assertGreaterEqual(loop["phase_margin_deg"], 65, r["key"])
+        summary = RUN.summary(self.rows)
+        self.assertTrue(all(c["met"] for c in summary["checks"].values()))
+        self.assertEqual(summary["step_misses"], 0)
+        for key, corner, value in (("pm", SCREEN.COLD, 67.7151),
+                                   ("follower_pm", SCREEN.HOT, 66.8964),
+                                   ("sr", SCREEN.SLOW, 8.2359)):
+            worst = summary["checks"][key]["worst"]
+            self.assertEqual(worst["key"], corner)
+            self.assertAlmostEqual(worst[key], value, places=4)
+        self.assertAlmostEqual(min(r["sr_fall"] for r in self.rows), 9.7097, places=4)
+
+    def test_screen_reproduces_the_baseline_and_the_revised_design(self):
+        with (self.archive / "slew-screen.csv").open() as f:
+            screen = {(r["source"], float(r["side_um"]), float(r["length_um"])): r
+                      for r in csv.DictReader(f)}
+        self.assertEqual(set(screen), {(src.name, s, l) for src in (SCREEN.BASELINE, BENCH.TB)
+                                       for s, l in SCREEN.SLEW_SIZES})
+        for source, side, length in ((SCREEN.BASELINE, 49, 28), (BENCH.TB, 38, 37.5)):
+            row = screen[source.name, side, length]
+            rows = self.rows if source == BENCH.TB else RUN.rows_of(RUN.load(source.name))
+            by_key = {r["key"]: r for r in rows}
+            for tag, corner in (("hot", SCREEN.HOT), ("cold", SCREEN.COLD)):
+                self.assertAlmostEqual(float(row[f"{tag}_ac_deg"]), by_key[corner]["pm"])
+                self.assertAlmostEqual(float(row[f"{tag}_follower_deg"]), by_key[corner]["follower_pm"])
+            self.assertAlmostEqual(float(row["slew_V_us"]), by_key[SCREEN.SLOW]["sr"])
 
 
 if __name__ == "__main__":
