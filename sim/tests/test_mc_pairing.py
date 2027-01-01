@@ -69,6 +69,17 @@ class Pairing(unittest.TestCase):
                         for rows in data for s in self.mc.bench.SUPPLIES)
             self.assertAlmostEqual(worst, published, places=2)
 
+    def test_revised_bias_has_200_paired_samples_at_each_point(self):
+        record = "mc-20270101-142834-73331cd"
+        raw = json.loads(gzip.decompress(
+            (DC_GAIN / "corners" / record / "samples.json.gz").read_bytes()))
+        self.assertEqual(set(raw), {f"{p}@{t}" for p in ("tt", "ss", "ff") for t in (-40, 27, 125)})
+        data = {key: self.mc.pair(runs) for key, runs in raw.items()}
+        self.assertEqual({len(rows) for rows in data.values()}, {200})
+        _, _, (cmrr, psrr) = self.mc.summarize(data)
+        self.assertAlmostEqual(cmrr, 55.28, places=2)
+        self.assertAlmostEqual(psrr, 55.38, places=2)
+
 
 if __name__ == "__main__":
     unittest.main()

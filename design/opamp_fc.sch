@@ -4,11 +4,10 @@ v {xschem version=3.4.8RC file_version=1.3
 *
 * M1/M2 NMOS input pair (M1 gate = inn, M2 gate = inp), M5 tail.
 * M3/M4 PMOS current sources, M3C/M4C PMOS cascodes (folding branches).
-* M7/M8 NMOS mirror, M7C/M8C NMOS cascodes (M7 gate at the M3C drain).
+* M7/M8 gates at c7, M7C/M8C gates at n1 (self-biased mirror, DR-0004).
 * M9 NMOS second stage, M10 PMOS current source load.
 * MB* bias from one external 10 uA current into ibias (sourced from vdd):
-* MB1 reference; MB2/MBP PMOS mirror gate vbp; MB3/MBPC cascode gate vbpc;
-* MB4/MBNC cascode gate vbnc.
+* MB1 reference; MB2/MBP PMOS mirror gate vbp; MB3/MBPC cascode gate vbpc.
 *
 * Cc and Rz are ideal placeholders: no capacitor or resistor is chosen here.
 * Sizes are first-pass values for DC gain; not verified for noise, slew,
@@ -52,7 +51,7 @@ C {devices/lab_pin.sym} 180 30 0 0 {name=l7 sig_type=std_logic lab=tail}
 C {devices/lab_pin.sym} 180 0 0 0 {name=l8 sig_type=std_logic lab=vss}
 C {sg13cmos5l_pr/sg13_lv_nmos.sym} 80 160 0 0 {name=M5
 l=2.08u
-w=12.5u
+w=8u
 ng=2
 m=4
 mm_ok=1
@@ -125,7 +124,7 @@ model=sg13_lv_nmos
 spiceprefix=X
 }
 C {devices/lab_pin.sym} 380 -30 0 0 {name=l29 sig_type=std_logic lab=n1}
-C {devices/lab_pin.sym} 340 0 0 0 {name=l30 sig_type=std_logic lab=vbnc}
+C {devices/lab_pin.sym} 340 0 0 0 {name=l30 sig_type=std_logic lab=n1}
 C {devices/lab_pin.sym} 380 30 0 0 {name=l31 sig_type=std_logic lab=c7}
 C {devices/lab_pin.sym} 380 0 0 0 {name=l32 sig_type=std_logic lab=vss}
 C {sg13cmos5l_pr/sg13_lv_nmos.sym} 520 0 0 0 {name=M8C
@@ -138,7 +137,7 @@ model=sg13_lv_nmos
 spiceprefix=X
 }
 C {devices/lab_pin.sym} 540 -30 0 0 {name=l33 sig_type=std_logic lab=o1}
-C {devices/lab_pin.sym} 500 0 0 0 {name=l34 sig_type=std_logic lab=vbnc}
+C {devices/lab_pin.sym} 500 0 0 0 {name=l34 sig_type=std_logic lab=n1}
 C {devices/lab_pin.sym} 540 30 0 0 {name=l35 sig_type=std_logic lab=c8}
 C {devices/lab_pin.sym} 540 0 0 0 {name=l36 sig_type=std_logic lab=vss}
 C {sg13cmos5l_pr/sg13_lv_nmos.sym} 360 160 0 0 {name=M7
@@ -151,7 +150,7 @@ model=sg13_lv_nmos
 spiceprefix=X
 }
 C {devices/lab_pin.sym} 380 130 0 0 {name=l37 sig_type=std_logic lab=c7}
-C {devices/lab_pin.sym} 340 160 0 0 {name=l38 sig_type=std_logic lab=n1}
+C {devices/lab_pin.sym} 340 160 0 0 {name=l38 sig_type=std_logic lab=c7}
 C {devices/lab_pin.sym} 380 190 0 0 {name=l39 sig_type=std_logic lab=vss}
 C {devices/lab_pin.sym} 380 160 0 0 {name=l40 sig_type=std_logic lab=vss}
 C {sg13cmos5l_pr/sg13_lv_nmos.sym} 520 160 0 0 {name=M8
@@ -164,14 +163,14 @@ model=sg13_lv_nmos
 spiceprefix=X
 }
 C {devices/lab_pin.sym} 540 130 0 0 {name=l41 sig_type=std_logic lab=c8}
-C {devices/lab_pin.sym} 500 160 0 0 {name=l42 sig_type=std_logic lab=n1}
+C {devices/lab_pin.sym} 500 160 0 0 {name=l42 sig_type=std_logic lab=c7}
 C {devices/lab_pin.sym} 540 190 0 0 {name=l43 sig_type=std_logic lab=vss}
 C {devices/lab_pin.sym} 540 160 0 0 {name=l44 sig_type=std_logic lab=vss}
 C {sg13cmos5l_pr/sg13_lv_pmos.sym} 720 -200 0 0 {name=M10
 l=1.04u
 w=7.5u
 ng=1
-m=5
+m=7
 mm_ok=1
 model=sg13_lv_pmos
 spiceprefix=X
@@ -182,7 +181,7 @@ C {devices/lab_pin.sym} 740 -170 0 0 {name=l47 sig_type=std_logic lab=out}
 C {devices/lab_pin.sym} 740 -200 0 0 {name=l48 sig_type=std_logic lab=vdd}
 C {sg13cmos5l_pr/sg13_lv_nmos.sym} 720 80 0 0 {name=M9
 l=1.04u
-w=8u
+w=5.4u
 ng=1
 m=1
 mm_ok=1
@@ -201,7 +200,7 @@ C {devices/lab_pin.sym} 880 -210 0 0 {name=l55 sig_type=std_logic lab=o1}
 C {devices/lab_pin.sym} 880 -150 0 0 {name=l56 sig_type=std_logic lab=zc}
 C {sg13cmos5l_pr/sg13_lv_nmos.sym} -400 160 0 0 {name=MB1
 l=2.08u
-w=12.5u
+w=8u
 ng=2
 m=2
 mm_ok=1
@@ -214,7 +213,7 @@ C {devices/lab_pin.sym} -380 190 0 0 {name=l59 sig_type=std_logic lab=vss}
 C {devices/lab_pin.sym} -380 160 0 0 {name=l60 sig_type=std_logic lab=vss}
 C {sg13cmos5l_pr/sg13_lv_nmos.sym} -280 160 0 0 {name=MB2
 l=2.08u
-w=12.5u
+w=8u
 ng=2
 m=1
 mm_ok=1
@@ -240,7 +239,7 @@ C {devices/lab_pin.sym} -260 -170 0 0 {name=l67 sig_type=std_logic lab=vbp}
 C {devices/lab_pin.sym} -260 -200 0 0 {name=l68 sig_type=std_logic lab=vdd}
 C {sg13cmos5l_pr/sg13_lv_nmos.sym} -160 160 0 0 {name=MB3
 l=2.08u
-w=12.5u
+w=8u
 ng=2
 m=1
 mm_ok=1
@@ -264,29 +263,3 @@ C {devices/lab_pin.sym} -140 -230 0 0 {name=l73 sig_type=std_logic lab=vdd}
 C {devices/lab_pin.sym} -180 -200 0 0 {name=l74 sig_type=std_logic lab=vbpc}
 C {devices/lab_pin.sym} -140 -170 0 0 {name=l75 sig_type=std_logic lab=vbpc}
 C {devices/lab_pin.sym} -140 -200 0 0 {name=l76 sig_type=std_logic lab=vdd}
-C {sg13cmos5l_pr/sg13_lv_pmos.sym} -40 -200 0 0 {name=MB4
-l=1.04u
-w=7.5u
-ng=1
-m=1
-mm_ok=1
-model=sg13_lv_pmos
-spiceprefix=X
-}
-C {devices/lab_pin.sym} -20 -230 0 0 {name=l77 sig_type=std_logic lab=vdd}
-C {devices/lab_pin.sym} -60 -200 0 0 {name=l78 sig_type=std_logic lab=vbp}
-C {devices/lab_pin.sym} -20 -170 0 0 {name=l79 sig_type=std_logic lab=vbnc}
-C {devices/lab_pin.sym} -20 -200 0 0 {name=l80 sig_type=std_logic lab=vdd}
-C {sg13cmos5l_pr/sg13_lv_nmos.sym} -40 160 0 0 {name=MBNC
-l=2.08u
-w=1.3u
-ng=1
-m=1
-mm_ok=1
-model=sg13_lv_nmos
-spiceprefix=X
-}
-C {devices/lab_pin.sym} -20 130 0 0 {name=l81 sig_type=std_logic lab=vbnc}
-C {devices/lab_pin.sym} -60 160 0 0 {name=l82 sig_type=std_logic lab=vbnc}
-C {devices/lab_pin.sym} -20 190 0 0 {name=l83 sig_type=std_logic lab=vss}
-C {devices/lab_pin.sym} -20 160 0 0 {name=l84 sig_type=std_logic lab=vss}

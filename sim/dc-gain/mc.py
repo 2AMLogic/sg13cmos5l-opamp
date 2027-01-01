@@ -33,7 +33,7 @@ sys.path.insert(0, str(HERE))
 
 import bench  # noqa: E402
 import run  # noqa: E402
-from harness import fleet, testbench  # noqa: E402
+from harness import fleet  # noqa: E402
 from harness.corners import CORNERS, PvtPoint, register_corner  # noqa: E402
 from harness.pdk import find_pdk  # noqa: E402
 
@@ -171,10 +171,7 @@ def reanalyze(source: str) -> None:
 
 
 def main() -> None:
-    if run.git("status", "--porcelain", "--", str(HERE / "bench.py"), str(HERE / "mc.py"),
-               str(bench.NETLIST)):
-        raise SystemExit("commit the bench and netlist first")
-    base = testbench.load(HERE / "testbench")
+    base = run.checked_bench()
     pdk = find_pdk(HERE.parent)
     pdk.check_osdi()
     record_id, commit = new_record_id()
@@ -197,6 +194,8 @@ def main() -> None:
     results = {key: future.result() for key, future in futures.items()}
     jobs = [((header.get("environment") or {}).get("remote") or {}).get("job_id", "local")
             for _, header in results.values()]
+    job_summary = (f"{len(jobs)} local klt jobs" if set(jobs) == {"local"} else
+                   "klt jobs " + ", ".join(f"`{j}`" for j in jobs))
     raw, data = {}, {}
     for temp in TEMPS:
         for p in PROCESSES:
@@ -209,12 +208,10 @@ def main() -> None:
     result, table, low = summarize(data)
     lines = [
         f"# CMRR and PSRR+ of `opamp_fc` with mismatch: record {record_id}", "",
-        "Characterisation for issue #4: a check on the topology record's estimates. The 50 dB "
-        "figures are **draft** targets. Not a signoff grid: corners tt, ss, ff only, "
-        f"N = {N}, VCM = VDD/2 only, ideal Cc, Rz and bias current.", "",
-        "Supersedes record `mc-20261229-060723-538806b`, which divided each common-mode and "
-        "supply response by the differential gain of a different mismatched amplifier. Here "
-        "all three come from the same one.", "",
+        "Fresh simulation for #34 (DR-0004) repeating the paired check in "
+        "[mc-20261231-114329-8f62063](mc-20261231-114329-8f62063.md) after the bias change. "
+        "The 50 dB figures are **draft** targets. Coverage is limited to tt, ss, ff, "
+        f"N = {N} per point, VCM = VDD/2, ideal Cc, Rz and 10 µA bias current.", "",
         *result,
         "## Conditions", "",
         "One amplifier per supply with the loop of `testbench/dcgain.spice`, 1 Hz AC, in "
@@ -227,11 +224,11 @@ def main() -> None:
         "computing the sample standard deviation. It gives no yield estimate.", "",
         *table,
         "## Provenance", "",
-        f"- PDK commit `{pdk.revision}`; repo commit `{commit}`.",
+        f"- PDK commit `{pdk.revision}` and repo commit `{commit}`.",
         f"- `design/netlist/opamp_fc.spice` sha256 `{run.sha(bench.NETLIST)}`",
+        f"- `samples.json.gz` sha256 `{run.sha(out / 'samples.json.gz')}`",
         *(f"- `corners/{record_id}/{d.name}` sha256 `{run.sha(d)}`" for d in decks.values()),
-        f"- klt jobs: {', '.join(f'`{j}`' for j in jobs)}.",
-        f"- Samples, requests and envelope headers: `corners/{record_id}/`.",
+        f"- {job_summary}. See [samples, requests and envelope headers](../corners/{record_id}/).",
     ]
     write(record_id, lines)
     print(record_id, *low)

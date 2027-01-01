@@ -3,9 +3,13 @@
     cd sim && python3 -m unittest discover -s tests
 """
 
+import os
 import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
 
-from harness.fleet import parse_mc_envelope
+from harness.fleet import _submit, parse_mc_envelope
 
 
 def row(index, status="pass", value=1.0):
@@ -14,6 +18,19 @@ def row(index, status="pass", value=1.0):
 
 
 class MonteCarloEnvelope(unittest.TestCase):
+    def test_wait_for_capacity_only_on_batch(self):
+        pdk = SimpleNamespace(path=Path("pdk/test"), variant="test")
+        for env, explicit, wait in [("local", None, False), ("batch", None, True),
+                                    ("batch", "local", False), ("local", "batch", True)]:
+            with self.subTest(env=env, explicit=explicit), mock.patch.dict(
+                    os.environ, KLT_SIM_BACKEND=env), mock.patch("subprocess.run") as run:
+                run.return_value.stdout = "{}"
+                _submit(pdk, Path("request.json"), Path("."), "mc", explicit)
+                args = run.call_args.args[0]
+                self.assertEqual("--wait-for-capacity" in args, wait)
+                if explicit:
+                    self.assertEqual(args[args.index("--backend") + 1], explicit)
+
     def test_samples_are_returned_in_index_order(self):
         out = parse_mc_envelope({"corners": [row(1, value=2.0), row(0)]}, ["v"], 2, ["tt_mm"])
         self.assertEqual(out, {"tt_mm": [{"v": 1.0}, {"v": 2.0}]})
