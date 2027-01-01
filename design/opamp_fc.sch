@@ -9,9 +9,10 @@ v {xschem version=3.4.8RC file_version=1.3
 * MB* bias from one external 10 uA current into ibias (sourced from vdd):
 * MB1 reference; MB2/MBP PMOS mirror gate vbp; MB3/MBPC cascode gate vbpc.
 *
-* Cc and Rz are ideal placeholders: no capacitor or resistor is chosen here.
-* Sizes are first-pass values for DC gain; not verified for noise, slew,
-* swing, offset or any mismatch row.}
+* Cc is cap_cmomi (DR-0002): c0 = PLUS towards the first stage, c1 = MINUS on
+* out. Rz is rppd with its body on vss, not on the symbol's default sub!
+* (DR-0005). Transistor sizes are first-pass values for DC gain; not verified
+* for noise, swing, offset or any mismatch row.}
 G {}
 K {}
 V {}
@@ -192,10 +193,30 @@ C {devices/lab_pin.sym} 740 50 0 0 {name=l49 sig_type=std_logic lab=out}
 C {devices/lab_pin.sym} 700 80 0 0 {name=l50 sig_type=std_logic lab=o1}
 C {devices/lab_pin.sym} 740 110 0 0 {name=l51 sig_type=std_logic lab=vss}
 C {devices/lab_pin.sym} 740 80 0 0 {name=l52 sig_type=std_logic lab=vss}
-C {devices/capa.sym} 880 -80 0 0 {name=Cc value=2.5p m=1}
+C {sg13cmos5l_pr/cap_cmomi.sym} 880 -80 0 0 {name=Cc
+model=cap_cmomi
+w=52u
+l=52u
+mmin=1
+mmax=4
+feed=double
+subblock=0
+m=1
+mm_ok=1
+spiceprefix=X
+}
 C {devices/lab_pin.sym} 880 -110 0 0 {name=l53 sig_type=std_logic lab=zc}
 C {devices/lab_pin.sym} 880 -50 0 0 {name=l54 sig_type=std_logic lab=out}
-C {devices/res.sym} 880 -180 0 0 {name=Rz value=3.5k m=1}
+C {sg13cmos5l_pr/rppd.sym} 880 -180 0 0 {name=Rz
+w=1u
+l=27u
+model=rppd
+body=vss
+spiceprefix=X
+b=0
+m=1
+mm_ok=1
+}
 C {devices/lab_pin.sym} 880 -210 0 0 {name=l55 sig_type=std_logic lab=o1}
 C {devices/lab_pin.sym} 880 -150 0 0 {name=l56 sig_type=std_logic lab=zc}
 C {sg13cmos5l_pr/sg13_lv_nmos.sym} -400 160 0 0 {name=MB1

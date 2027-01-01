@@ -1,0 +1,224 @@
+"""Grid coverage, refusals and limit arithmetic of the compensation bench (issue #6).
+
+    cd sim && python3 -m unittest discover -s tests
+"""
+
+import math
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+COMPENSATION = Path(__file__).resolve().parents[1] / "compensation"
+
+
+def load():
+    with mock.patch.dict(sys.modules), mock.patch.object(sys, "path", sys.path.copy()):
+        sys.modules.pop("bench", None)
+        sys.modules.pop("run", None)
+        sys.path.insert(0, str(COMPENSATION))
+        import run
+    return run
+
+
+RUN = load()
+BENCH = RUN.bench
+
+
+def ac(pm_deg=70.0, ugf=1e7, **over):
+    m = {"a0_db": 80.0, "gbw_100k": 9e6, "ugf": ugf, "ugf_last": ugf,
+         "ph_ugf": math.radians(pm_deg - 180), "c_ref": 2e-12, "r_ref": 7e3}
+    for d in BENCH.DEVICES:
+        m.update({f"vds_{d}": 0.3, f"vdss_{d}": 0.1, f"ids_{d}": 1e-5})
+    return {**m, **over}
+
+
+SLEW = {"t_rise": 30e-9, "t_fall": 25e-9, "t_rise_in": 15e-9, "t_fall_in": 12.5e-9}
+STEP = {"v_lo0": -0.05, "v_hi": 0.05, "v_lo1": -0.05, "v_max": 0.052, "v_min": -0.051,
+        "t_out_rise": 0.25e-6, "t_out_fall": 1.76e-6, "v_hi_early": 0.05, "v_lo1_early": -0.05}
+
+
+def parsed(ac_by_key=None, drop=()):
+    """Every point good, except ``drop`` = {(kind, key): reason}."""
+    out = {}
+    for kind, values in (("ac", None), ("slew", SLEW), ("step", STEP)):
+        good = {k: (values or (ac_by_key or {}).get(k) or ac()) for k in BENCH.keys()
+                if (kind, k) not in drop}
+        out[kind] = {"good": good, "bad": {k: r for (kd, k), r in dict(drop).items() if kd == kind}}
+    return out
+
+
+class Decks(unittest.TestCase):
+    def test_generated_decks_are_current_and_sweep_the_capacitor(self):
+        for kind, lines in BENCH.decks().items():
+            self.assertEqual((BENCH.TB / f"{kind}.spice").read_text(), "\n".join(lines) + "\n")
+            dut = [line for line in lines if line.startswith("XCc ")]
+            self.assertEqual(len(dut), 1)
+            self.assertIn("m={ccscale}", dut[0].split())
+            self.assertIn(".param ccscale=1", lines)
+            # The amplifier's vss port is ground in every deck.
+            self.assertEqual([line.split()[2] for line in lines if line.startswith("Xdut ")], ["0"])
+
+    def test_the_netlist_has_the_chosen_devices_with_the_body_on_vss(self):
+        cc, rz = BENCH.compensation()
+        self.assertEqual((cc[3], cc[2]), ("cap_cmomi", "out"))
+        self.assertEqual((rz[3], rz[4]), ("vss", "rppd"))
+
+    def test_an_untied_body_or_an_ideal_device_is_refused(self):
+        good = BENCH.cards()
+        for old, new in ((" vss rppd", " sub! rppd"), ("cap_cmomi", "cap_cmomf"),
+                         ("XRz o1 zc", "XRz f1 zc")):
+            bad = [line.replace(old, new) if line.startswith(("XRz", "XCc")) else line
+                   for line in good]
+            self.assertNotEqual(bad, good)
+            with mock.patch.object(BENCH, "cards", return_value=bad):
+                with self.assertRaises(SystemExit):
+                    BENCH.compensation()
+        with mock.patch.object(BENCH, "cards", return_value=[
+                "Cc zc out 2.5p m=1" if line.startswith("XCc") else line for line in good]):
+            with self.assertRaises(SystemExit):
+                BENCH.compensation()
+
+    def test_each_request_is_the_405_point_grid_with_the_capacitor_library_first(self):
+        self.assertEqual(len(BENCH.keys()), 405)
+        self.assertEqual(len(set(BENCH.keys())), 405)
+        for kind in RUN.KINDS:
+            req = BENCH.request(kind, f"{kind}.spice", Path("/osdi"))
+            c = req["corners"]
+            self.assertEqual(len(c["process"]) * len(c["supply_v"]["vdd"])
+                             * len(c["temperature_c"]) * len(c["params"]["ccscale"]), 405)
+            self.assertEqual({p["name"] for p in c["process"]},
+                             {f"{m}_{r}" for m in BENCH.MOS for r in BENCH.RES})
+            for p in c["process"]:
+                self.assertEqual([s["section"].split("_")[0] for s in p["sections"]],
+                                 ["cap", "mos", "res"])
+            self.assertEqual(c["params"]["ccscale"], [0.8, 1.0, 1.2])
+            names = [m["name"] for m in req["measurements"]]
+            self.assertEqual(len(names), len(set(names)))
+
+    def test_step_sample_indices_are_on_the_grid(self):
+        self.assertEqual(BENCH.index(BENCH.STEP_T1), 400)
+        with self.assertRaises(SystemExit):
+            BENCH.index(0.25e-9)
+
+
+class TieCheck(unittest.TestCase):
+    LISTING = ("   130 : n.xdut.xcc.ncap xdut.zc out 0 xdut.xcc:cap_cmomi_mod w=1\n"
+               "   876 : n.xdut.xrz.nr1 xdut.o1 {} xdut.zc xdut.xrz.dt xdut.xrz:res_rppd l=1\n"
+               "   877 : .model xdut.xrz:res_rppd r3_cmc rsh=260\n"
+               "   880 : n.xrref.nr1 rra 0 0 xrref.dt xrref:res_rppd l=1\n")
+
+    def test_the_body_is_the_second_terminal_of_the_amplifiers_resistor(self):
+        self.assertEqual(RUN.body_node(self.LISTING.format("0")), "0")
+        self.assertEqual(RUN.body_node(self.LISTING.format("xdut.sub!")), "xdut.sub!")
+        with self.assertRaises(SystemExit):
+            RUN.body_node("1 : n.xrref.nr1 rra 0 0 xrref.dt m\n")
+
+    def test_only_top_level_sources_to_ground_drive_a_node(self):
+        deck = [".subckt a p", "Vx inside 0 1", ".ends", "Vdd vdd 0 1", "Vin inp mid 0",
+                "Emid mid 0 vdd 0 0.5", "Vsub sub! 0 0"]
+        self.assertEqual(RUN.driven_nodes(deck), {"0", "vdd", "mid", "sub!"})
+
+    def test_a_floating_body_and_a_passing_control_are_both_refused(self):
+        for nodes in (("xdut.sub!", "xdut.sub!"), ("0", "0")):
+            with mock.patch.object(RUN, "flattened_body", side_effect=nodes):
+                with self.assertRaises(SystemExit):
+                    RUN.tie_check(None, Path("."))
+        with mock.patch.object(RUN, "flattened_body", side_effect=("0", "xdut.sub!")):
+            self.assertEqual(RUN.tie_check(None, Path("."))["body_node"], "0")
+
+
+class Results(unittest.TestCase):
+    KEY = ("ss", "bcs", 1.08, 125.0, 0.8)
+
+    def corner(self, status="pass", **over):
+        names = ["t_rise", "t_fall", "t_rise_in", "t_fall_in"]
+        c = {"process": "ss_bcs", "supply_v": {"vdd": 1.08}, "temperature_c": 125,
+             "params": {"ccscale": 0.8}, "status": status,
+             "measurements": [{"name": n, "value": SLEW[n], "status": "pass"} for n in names]}
+        return {**c, **over}, names
+
+    def test_a_point_that_failed_or_is_missing_is_kept_as_a_failure(self):
+        c, names = self.corner()
+        out = RUN.parse({"corners": [c]}, names)
+        self.assertEqual(out["good"][self.KEY], SLEW)
+        self.assertEqual(len(out["bad"]), 404)
+        for broken in (self.corner(status="error")[0],
+                       self.corner(measurements=c["measurements"][:3])[0],
+                       self.corner(measurements=[{**c["measurements"][0], "value": None},
+                                                 *c["measurements"][1:]])[0]):
+            out = RUN.parse({"corners": [broken]}, names)
+            self.assertNotIn(self.KEY, out["good"])
+            self.assertEqual(len(out["bad"]), 405)
+
+    def test_an_unrequested_or_repeated_point_is_refused(self):
+        c, names = self.corner()
+        for corners in ([c, c], [self.corner(temperature_c=85)[0]],
+                        [self.corner(params={"ccscale": 0.9})[0]]):
+            with self.assertRaises(SystemExit):
+                RUN.parse({"corners": corners}, names)
+
+    def test_derived_quantities(self):
+        a = RUN.derive_ac(ac(pm_deg=64.25))
+        self.assertAlmostEqual(a["pm"], 64.25)
+        self.assertAlmostEqual(a["idd"], 10 + 10 * len(BENCH.FROM_VDD))
+        self.assertAlmostEqual(a["margins"]["m9"], 200.0)
+        s = RUN.derive_slew(SLEW)
+        self.assertAlmostEqual(s["sr_rise"], 10.0)
+        self.assertAlmostEqual(s["sr"], 10.0)
+        self.assertAlmostEqual(s["sr_inner"], 0.0)
+        t = RUN.derive_step(STEP)
+        self.assertAlmostEqual(t["os_rise"], 0.02)
+        self.assertAlmostEqual(t["os_fall"], 0.01)
+        self.assertAlmostEqual(t["ts_rise"], 50.5e-9)
+        self.assertAlmostEqual(t["ts_fall"], 60.5e-9)
+
+    def test_limits_compare_before_rounding_and_failures_are_counted(self):
+        low = {self.KEY: ac(pm_deg=64.999)}
+        s = RUN.summary(RUN.rows_of(parsed(low)))
+        self.assertFalse(s["checks"]["pm"]["met"])
+        self.assertEqual([r["key"] for r in s["checks"]["pm"]["misses"]], [self.KEY])
+        self.assertTrue(s["checks"]["a0"]["met"])
+        self.assertTrue(RUN.summary(RUN.rows_of(parsed()))["checks"]["pm"]["met"])
+        # A point with no AC result cannot leave the phase margin "met".
+        s = RUN.summary(RUN.rows_of(parsed(drop={("ac", self.KEY): "status error"})))
+        self.assertEqual(s["failed"], 1)
+        self.assertFalse(s["checks"]["pm"]["met"])
+        self.assertTrue(s["checks"]["sr"]["met"])
+
+    def test_a_second_crossing_or_an_unsettled_step_fails_the_point(self):
+        rows = RUN.rows_of(parsed({self.KEY: ac(ugf_last=5e8)}))
+        self.assertEqual(sum(bool(r["failed"]) for r in rows), 1)
+        drifting = {**STEP, "v_hi_early": 0.0495}
+        p = parsed()
+        p["step"]["good"][self.KEY] = drifting
+        self.assertEqual(sum(bool(r["failed"]) for r in RUN.rows_of(p)), 1)
+
+    def test_step_rows_are_the_worst_margin_of_the_grid_and_of_each_resistor_corner(self):
+        worst = {("tt", "typ", 1.2, 27.0, 1.0): ac(pm_deg=66), self.KEY: ac(pm_deg=61),
+                 ("ff", "wcs", 1.32, -40.0, 1.2): ac(pm_deg=67)}
+        picked = RUN.step_points(RUN.rows_of(parsed(worst)))
+        self.assertEqual([r["key"] for _, r in picked],
+                         [self.KEY, ("tt", "typ", 1.2, 27.0, 1.0), self.KEY,
+                          ("ff", "wcs", 1.32, -40.0, 1.2)])
+        over = {**STEP, "v_max": 0.0611}
+        self.assertFalse(RUN.step_ok(RUN.derive_step(over)))
+        self.assertFalse(RUN.step_ok(RUN.derive_step({**STEP, "t_out_rise": 0.75e-6})))
+        self.assertTrue(RUN.step_ok(RUN.derive_step(STEP)))
+
+    def test_the_record_reports_misses_and_failed_points(self):
+        p = parsed({self.KEY: ac(pm_deg=61)}, drop={("slew", ("tt", "typ", 1.2, 27.0, 1.0)): "status error"})
+        tie = {"body_node": "0", "control_body_node": "xdut.sub!"}
+        pdk = mock.Mock(revision="f7b")
+        with mock.patch.object(RUN, "sha", return_value="0" * 64):
+            text = "\n".join(RUN.record("id", RUN.rows_of(p), tie, {k: {} for k in RUN.KINDS},
+                                        pdk, "abc", Path(".")))
+        self.assertIn("**1 point(s) failed to produce a result", text)
+        self.assertIn("| Phase margin | ≥ 65° (draft 60° + 5° reserve, DR-0005) | 61.00 °", text)
+        self.assertIn("**UNMET**", text)
+        self.assertIn("| tt | typ | 27 | 1.20 | 1.00 | **FAILED**: slew: status error", text)
+        self.assertIn("## Points below the phase margin limit", text)
+
+
+if __name__ == "__main__":
+    unittest.main()
