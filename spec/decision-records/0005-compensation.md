@@ -305,3 +305,32 @@ report this; see
 - Issue #1 ratifies a slew, gain-bandwidth or phase-margin row that differs
   from the draft.
 - The capacitor's measured spread, once known, is outside ± 20 %.
+
+## Slew revision for issue #37
+
+### Design and checks before the new grid run
+
+The 49/28 µm result above is the baseline on main at `9117455`.
+Replaying [the stored measurements](../../sim/compensation/records/20270101-214034-1627ead.md)
+confirms 270 misses. Issue #1 is still open. Keep the draft 7.51 V/µs
+limit, the open-loop edge measurement and **both** 65° requirements.
+Keep the step, gain, bandwidth and current checks. Repeat the DR-0004
+headroom grid and the DR-0003 paired rejection experiment because the
+input devices change.
+
+Try a **38 µm square Cc**, **1 × 37.5 µm Rz** and **15 × 2.08 µm M1
+and M2** (two 7.5 µm fingers each, `m=1`). Keep the compensation device
+types, connections and body tie, the other 16 transistors and the
+10 µA reference. This revisits the input pair outside the fixed-transistor
+search above. It makes no claim of an optimum.
+
+- Reduce the charge needed for a given output excursion. At the old
+  worst point, scaling the old 3.128 pF by 5.2022/7.51 suggests at most
+  2.17 pF at × 1.20 if charging current stays constant. Allow some
+  room for the output load and the change in operating point.
+- Reducing Cc alone also raises loop bandwidth. Lower the input pair's
+  W/L to reduce transconductance at the existing tail bias. Doubling L
+  while quartering W retains half the original gate area. The smaller
+  area increases mismatch risk. Offset and noise need separate measurements.
+- Increase Rz to restore phase lead at hot `ss`. Check the cold `ff`
+  crossing as well, since increasing Rz there costs phase margin.

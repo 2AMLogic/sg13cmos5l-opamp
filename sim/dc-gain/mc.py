@@ -208,8 +208,8 @@ def main() -> None:
     result, table, low = summarize(data)
     lines = [
         f"# CMRR and PSRR+ of `opamp_fc` with mismatch: record {record_id}", "",
-        "Fresh simulation for #34 (DR-0004) repeating the paired check in "
-        "[mc-20261231-114329-8f62063](mc-20261231-114329-8f62063.md) after the bias change. "
+        "Fresh simulation repeating the paired rejection check in "
+        "[DR-0003](../../../spec/decision-records/0003-amplifier-topology.md#cmrr-and-psrr-with-mismatch). "
         "The 50 dB figures are **draft** targets. Coverage is limited to tt, ss, ff, "
         f"N = {N} per point, VCM = VDD/2, typical Rz and nominal Cc without mismatch, and an "
         "ideal 10 µA bias current.", "",
