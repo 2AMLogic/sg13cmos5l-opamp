@@ -73,6 +73,31 @@ These two are design limits of this record, not specification rows.
   the most slew. If none meets both 65° and the draft slew, keep the phase
   margin and report the slew miss.
 
+## How to apply the sizing rule on the rerun
+
+Committed before the second grid run. Require **65° in both measurements**
+at every point, with one unity crossing each. Keep the AC-grounded bench
+specified above. Its 1 GH feedback inductor isolates the inverting input
+from the output at AC. In the unity-gain follower the output must also drive
+that input. Measure its loop gain by series voltage and shunt current
+injection with the same external 2 pF. The input load is already on the
+schematic, so spending any of the layout reserve on it would understate
+the required margin. There is no additional layout allowance.
+
+Compare square capacitor sides of 45 through 52 µm and 1 µm wide resistor
+lengths of 26 through 30 µm, in 1 µm increments. This brackets the original
+52/27 µm design and the 47–49/28 µm alternatives raised in review. The
+search is discrete and makes no claim about intermediate dimensions.
+
+Maximise the minimum slower-edge slew. First screen each pair at the two
+opposing phase-margin corners of the first run (hot `ss` / `res_bcs` at
+1.08 V and cold `ff` / `res_wcs` at 1.32 V, both at × 0.80). One miss rules
+out a pair. Slew at the old worst point (cold `ss` / `res_wcs`, 1.08 V,
+× 1.20) bounds each survivor's grid minimum from above. Run the full grid
+in descending order of that bound until a qualifying design's measured
+minimum equals or beats every remaining bound. Report both step limits
+independently.
+
 ## Decision
 
 Added after the grid run. Nothing above this line was changed.
