@@ -7,12 +7,12 @@ The body reflects the labels at the generated timestamp. See GitHub for the late
 <!-- Maintained automatically by the Guide triage agent. Manual edits are fine but may be overwritten. -->
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-31T09:30:27Z (snapshot; compare against live labels)_
+_Generated: 2027-01-01T15:22:59Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
 
-- **#11**: Choose the amplifier topology: folded cascode, with gm/ID data and 45-point DC gain (DR-0003 proposed) *(held: champion merge-risk hold)*
+_None._
 
 ## Very Important
 
@@ -25,8 +25,7 @@ _None._
 `loom:important`; taken before unlabelled work.
 
 - **#1**: Take the draft target specification through EE and market review
-- **#4**: Measure the transistors and choose a topology that can reach 60 dB of gain and 50 dB of rejection
-- **#6**: Compensate the amplifier with margin for resistor spread, drawn fingers and layout *(held)*
+- **#6**: Compensate the amplifier with margin for resistor spread, drawn fingers and layout
 
 ## Ready
 
@@ -45,7 +44,6 @@ _None._
 Issues currently being built (`loom:building`).
 
 - **#1**: Take the draft target specification through EE and market review
-- **#4**: Measure the transistors and choose a topology that can reach 60 dB of gain and 50 dB of rejection
 
 ## PRs Awaiting Review
 
@@ -57,22 +55,18 @@ _None._
 
 PRs that passed review (`loom:pr`); unmarked PRs are queued for Champion auto-merge, PRs marked `*(held …)*` are not (the hold decides), and PRs marked `*(draft: not queued)*` are drafts the Champion queue skips.
 
-- **#11**: Choose the amplifier topology: folded cascode, with gm/ID data and 45-point DC gain (DR-0003 proposed) — closes #4 *(held: champion merge-risk hold)*
+_None._
 
 ## Proposed
 
 Issues carrying `loom:curated`.
 
 - **#1**: Take the draft target specification through EE and market review *(curated)*
-- **#4**: Measure the transistors and choose a topology that can reach 60 dB of gain and 50 dB of rejection *(curated)*
-- **#6**: Compensate the amplifier with margin for resistor spread, drawn fingers and layout *(curated)* *(held)*
+- **#6**: Compensate the amplifier with margin for resistor spread, drawn fingers and layout *(curated)*
 
 ## Proposed (Architect / Hermit)
 
-- **#17**: Remove the shared result buffer from local grid runs *(hermit)*
-- **#18**: Construct the resolved PDK once after install validation *(hermit)*
-- **#20**: Share SPICE parameter emission across local and fleet simulations *(hermit)*
-- **#23**: Remove the unused allow_unswept_axes bypass from result checking *(hermit)*
+- **#32**: Skip repository Git probes for disposable simulation runs *(hermit)*
 
 ## Epics
 
@@ -82,15 +76,15 @@ _None._
 
 | Bucket | Count |
 |------|-------|
-| Operator merge-risk holds | 1 |
+| Operator merge-risk holds | 0 |
 | Very important | 0 |
-| Important | 3 |
+| Important | 2 |
 | Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
-| In Progress (`loom:building`) | 2 |
-| Held, no other bucket | 0 |
+| In Progress (`loom:building`) | 1 |
+| Held, no other bucket | 1 |
 | PRs awaiting review | 0 |
-| Approved PRs awaiting merge | 1 |
-| Curated | 3 |
-| Architect / Hermit proposals | 4 |
+| Approved PRs awaiting merge | 0 |
+| Curated | 2 |
+| Architect / Hermit proposals | 1 |
 | Active epics | 0 |
 <!-- guide:plan-body:end -->
