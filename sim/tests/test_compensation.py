@@ -232,5 +232,131 @@ class Results(unittest.TestCase):
         self.assertIn("## Points below the phase margin limit", text)
 
 
+class Recorded(unittest.TestCase):
+    """The figures DR-0005 quotes, recomputed from the stored measurements."""
+
+    ID = "20270101-195137-550b414"
+
+    @classmethod
+    def setUpClass(cls):
+        cls.rows = RUN.rows_of(RUN.load(cls.ID))
+        cls.summary = RUN.summary(cls.rows)
+
+    def worst(self, key):
+        c = self.summary["checks"][key]
+        return round(c["worst"][key], 2), c["worst"]["key"], len(c["misses"]), c["met"]
+
+    def test_all_405_points_have_every_result(self):
+        self.assertEqual(len(self.rows), 405)
+        self.assertEqual(self.summary["failed"], 0)
+        self.assertEqual({r["key"] for r in self.rows}, set(BENCH.keys()))
+
+    def test_worst_points_and_verdicts(self):
+        self.assertEqual(self.worst("pm"), (70.0, ("ss", "bcs", 1.08, 125.0, 0.8), 0, True))
+        self.assertEqual(self.worst("a0"), (79.78, ("ff", "typ", 1.08, 125.0, 1.2), 0, True))
+        self.assertEqual(self.worst("gbw")[0::2], (8.53, 0))
+        self.assertEqual(self.worst("ugf")[0::2], (8.4, 0))
+        self.assertEqual(self.worst("sr"), (4.72, ("ss", "wcs", 1.08, -40.0, 1.2), 318, False))
+        # The margin over the target, before rounding.
+        low = min(r["pm"] for r in self.rows)
+        self.assertGreaterEqual(low, RUN.PM_TARGET_DEG)
+        self.assertAlmostEqual(low - RUN.PM_TARGET_DEG, 5.00, places=2)
+
+    def test_slew_misses_by_capacitor_scale_and_edge(self):
+        by_scale = {s: sum(r["sr"] < RUN.DRAFT_SLEW_V_US for r in self.rows if r["scale"] == s)
+                    for s in BENCH.SCALES}
+        self.assertEqual(by_scale, {0.8: 48, 1.0: 135, 1.2: 135})
+        self.assertTrue(all(r["sr_rise"] < r["sr_fall"] for r in self.rows))
+        self.assertAlmostEqual(max(r["sr"] for r in self.rows), 8.34, places=2)
+        self.assertAlmostEqual(min(r["sr"] for r in self.rows if r["scale"] == 0.8), 6.87, places=2)
+
+    def test_slew_follows_the_tail_current_into_the_capacitor(self):
+        ac = RUN.load(self.ID)["ac"]["good"]
+        tail = {r["key"]: 1e6 * abs(ac[r["key"]]["ids_m5"]) for r in self.rows}
+        rise = [r["sr_rise"] * r["c"] / tail[r["key"]] for r in self.rows]
+        fall = [r["sr_fall"] * r["c"] / tail[r["key"]] for r in self.rows]
+        self.assertEqual((round(min(rise), 2), round(max(rise), 2)), (0.77, 0.94))
+        self.assertEqual((round(min(fall), 2), round(max(fall), 2)), (0.89, 1.02))
+        self.assertEqual((round(min(tail.values()), 1), round(max(tail.values()), 1)), (18.5, 23.2))
+        by = {r["key"]: r for r in self.rows}
+        growth = [by[k[:4] + (0.8,)]["sr_rise"] / by[k[:4] + (1.2,)]["sr_rise"]
+                  for k in by if k[4] == 1.0]
+        # 1.50 if the capacitor alone is charged, 1.27 if the load is too.
+        self.assertEqual((round(min(growth), 2), round(max(growth), 2)), (1.41, 1.46))
+        worst = min(self.rows, key=lambda r: r["sr"])
+        m = ac[worst["key"]]
+        self.assertAlmostEqual(1e6 * abs(m["ids_m10"]) / (1e12 * BENCH.CL + worst["c"]), 7.04, places=2)
+        self.assertAlmostEqual(tail[worst["key"]] / worst["c"], 5.32, places=2)
+
+    def test_one_operating_point_scatters_with_solver_tolerance(self):
+        groups = {}
+        for r in self.rows:
+            groups.setdefault(r["key"][0:1] + r["key"][2:4], []).append(r["margins"])
+        spread = sorted(max(max(m[d] for m in g) - min(m[d] for m in g) for d in g[0])
+                        for g in groups.values())
+        self.assertEqual(len(spread), 45)
+        self.assertAlmostEqual(spread[-1], 0.186, places=3)
+        self.assertLess(spread[-2], 0.0045)
+
+    def test_binding_corners_and_the_cold_crossing(self):
+        def low(res, scale):
+            r = min((r for r in self.rows if r["res"] == res and r["scale"] == scale),
+                    key=lambda r: r["pm"])
+            return round(r["pm"], 2), r["key"][0], r["key"][3]
+        self.assertEqual(low("bcs", 0.8), (70.0, "ss", 125.0))
+        self.assertEqual(low("wcs", 0.8), (70.59, "ff", -40.0))
+        self.assertEqual(low("typ", 0.8), (76.22, "ss", 125.0))
+        self.assertAlmostEqual(max(r["ugf"] for r in self.rows), 57.20, places=2)
+        self.assertAlmostEqual(max(r["pm"] for r in self.rows), 101.02, places=2)
+
+    def test_step_limits_at_every_point(self):
+        self.assertTrue(all(RUN.step_ok(r) for r in self.rows))
+        worst = max(self.rows, key=lambda r: max(r["os_rise"], r["os_fall"]))
+        self.assertEqual(worst["key"], ("ss", "bcs", 1.08, 125.0, 0.8))
+        self.assertAlmostEqual(100 * worst["os_rise"], 8.12, places=2)
+        self.assertAlmostEqual(1e9 * max(max(r["ts_rise"], r["ts_fall"]) for r in self.rows), 112.5)
+        self.assertEqual([r["key"] for _, r in RUN.step_points(self.rows)],
+                         [("ss", "bcs", 1.08, 125.0, 0.8), ("ss", "typ", 1.08, 125.0, 0.8),
+                          ("ss", "bcs", 1.08, 125.0, 0.8), ("ff", "wcs", 1.32, -40.0, 0.8)])
+
+    def test_the_simulated_capacitor_and_resistor_follow_their_axes(self):
+        c = {s: {round(r["c"], 4) for r in self.rows if r["scale"] == s} for s in BENCH.SCALES}
+        self.assertEqual(c, {0.8: {2.3128}, 1.0: {2.891}, 1.2: {3.4692}})
+        r27 = {res: {round(r["r"]) for r in self.rows if r["res"] == res and r["temp"] == 27.0}
+               for res in BENCH.RES}
+        self.assertEqual(r27, {"typ": {7048}, "bcs": {6168}, "wcs": {7982}})
+
+    def test_dr0004_operating_points_and_gain_still_hold(self):
+        import gzip
+        import json
+        import math
+        dm, di = RUN.dr0004_delta(self.rows)
+        # Not zero, and not a circuit change: DR-0004's deck solves nine
+        # amplifiers at ngspice's default tolerance, and its own figures move
+        # by this much when the tolerance is tightened (DR-0005).
+        self.assertAlmostEqual(dm, 0.2852, places=4)
+        self.assertLess(di, 1e-4)
+        old = json.loads(gzip.decompress(RUN.DR0004.read_bytes()))
+        gain = max(abs(r["a0"] - 20 * math.log10(abs(complex(
+            old[f"{r['mos']}@{r['temp']:g}"][f"re_{RUN.DR0004_SUPPLY[r['vdd']]}_010"],
+            old[f"{r['mos']}@{r['temp']:g}"][f"im_{RUN.DR0004_SUPPLY[r['vdd']]}_010"]))))
+            for r in self.rows)
+        self.assertLess(gain, 0.011)
+        stacks = {d: round(min(r["margins"][d] for r in self.rows), 2)
+                  for d in ("m7", "m7c", "m8", "m8c")}
+        # DR-0004 recorded M8 +21.05 and M8C +22.41 from its own deck.
+        self.assertEqual(stacks, {"m7": 21.42, "m7c": 29.89, "m8": 21.04, "m8c": 22.15})
+        self.assertTrue(all(v >= 10 for v in stacks.values()))
+        self.assertAlmostEqual(min(min(r["margins"].values()) for r in self.rows), 17.45, places=2)
+        self.assertAlmostEqual(min(r["idd"] for r in self.rows), 95.53, places=2)
+        self.assertAlmostEqual(max(r["idd"] for r in self.rows), 114.30, places=2)
+
+    def test_the_tie_check_of_the_run_and_its_control(self):
+        import json
+        tie = json.loads((COMPENSATION / "corners" / self.ID / "tie-check.json").read_text())
+        self.assertEqual(tie, {"body_node": "0", "driven": True,
+                               "control_body_node": "xdut.sub!", "control_driven": False})
+
+
 if __name__ == "__main__":
     unittest.main()

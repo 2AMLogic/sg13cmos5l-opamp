@@ -37,7 +37,12 @@ Nothing has been taped out or laid out as an amplifier, and the targets
 below are still drafts. The topology (folded-cascode first stage, common-source
 second stage) is [proposed, not ratified](spec/decision-records/0003-amplifier-topology.md).
 The [revised NMOS cascode bias](spec/decision-records/0004-nmos-cascode-bias.md)
-meets its headroom target over 45 points. Compensation remains open.
+meets its headroom target over 45 points.
+[Compensation](spec/decision-records/0005-compensation.md) (proposed) uses a
+metal-metal capacitor and a polysilicon resistor from the PDK. Over 405
+schematic points it holds at least 70.00° of phase margin against a 65° design
+target, and **misses the draft slew-rate row**: 4.72 V/µs at the worst point
+against 7.51 V/µs, with 318 of 405 points below the row.
 
 The nearest existing design is
 [sg13g2-opamp](https://github.com/2AMLogic/sg13g2-opamp), a two-stage amplifier
@@ -48,11 +53,13 @@ its gain, common-mode rejection and supply rejection are too low.
 
 Not here, and what each item waits on:
 
-- **No finished schematic.** `design/opamp_fc.sch` uses an ideal compensation
-  capacitor and resistor; the capacitor choice is issue #3.
-- **Further verification.** The gain sweep also reports unity-gain frequency
-  and phase margin with ideal compensation. Slew rate, noise, offset and
-  ranges still need amplifier simulations. The
+- **No finished schematic.** `design/opamp_fc.sch` now has PDK compensation
+  devices, but its slew rate is below the draft row. The limit is the
+  first-stage tail current into the compensation capacitor, so closing it
+  means changing a transistor size or a current, or the draft row in issue #1.
+- **Further verification.** Gain, gain-bandwidth, phase margin, slew rate and
+  a unity-gain step are recorded on the schematic, without mismatch. Noise,
+  offset and ranges still need amplifier simulations. The
   [simulation harness](sim/README.md) also has a recorded PDK smoke run and an
   input-pair mismatch bench (#2 and #5); that bench is not a measurement of this
   amplifier's offset.
