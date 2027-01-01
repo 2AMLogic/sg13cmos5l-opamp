@@ -56,6 +56,8 @@ def build_request(tb, pdk, points, netlist: Path) -> dict:
         "measurements": [{"name": n, "expr": e} for n, e in tb.measure.items()],
         "options": {
             "timeout_s": 120,
+            # Several MC requests run concurrently, even on the local backend.
+            "threads_per_worker": 1,
             "keep_artifacts": True,
             "stage_model_inputs": True,
             "osdi_preload": [str(p) for p in pdk.osdi_files],
