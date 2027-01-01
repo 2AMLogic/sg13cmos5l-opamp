@@ -49,9 +49,10 @@ def measure(kind: str, point: tuple, pdk, work: Path) -> dict:
         raise SystemExit(f"{kind}: incomplete screen: {result['bad']}")
     data = {}
     for (_, side, length), m in result["good"].items():
-        r = run.DERIVE[kind](m)
-        if not r.get("one_crossing", True) or not r.get("follower_one_crossing", True):
-            raise SystemExit(f"{kind} {point} {side}/{length}: expected one crossing")
+        try:
+            r = run.derive(kind, m)
+        except ValueError as exc:
+            raise SystemExit(f"{kind} {point} {side}/{length}: {exc}") from exc
         data[side, length] = r[{"ac": "pm", "follower": "follower_pm", "slew": "sr"}[kind]]
     return data
 

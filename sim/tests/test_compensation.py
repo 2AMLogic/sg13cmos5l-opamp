@@ -3,10 +3,13 @@
     cd sim && python3 -m unittest discover -s tests
 """
 
+import contextlib
 import csv
+import io
 import json
 import math
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -30,8 +33,8 @@ BENCH = RUN.bench
 
 
 def ac(pm_deg=70.0, ugf=1e7, **over):
-    m = {"a0_db": 80.0, "gbw_100k": 9e6, "ugf": ugf, "ugf_last": ugf,
-         "ph_ugf": math.radians(pm_deg - 180), "c_ref": 2e-12, "r_ref": 7e3}
+    m = {"a0_db": 80.0, "gbw_100k": 9e6, "unity_crossing_hz": ugf,
+         "phase_margin_deg": pm_deg, "unity_crossing_count": 1, "c_ref": 2e-12, "r_ref": 7e3}
     for d in BENCH.DEVICES:
         m.update({f"vds_{d}": 0.3, f"vdss_{d}": 0.1, f"ids_{d}": 1e-5})
     return {**m, **over}
@@ -54,6 +57,26 @@ def parsed(ac_by_key=None, drop=()):
 
 
 class Decks(unittest.TestCase):
+    def test_reanalysis_checks_the_netlist_even_when_generated_decks_match_the_archive(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            changed = Path(tmp) / "opamp_fc.spice"
+            original = BENCH.NETLIST.read_text()
+            changed.write_text(original.replace("w=49u l=49u", "w=48u l=48u"))
+            self.assertNotEqual(changed.read_text(), original)
+            with mock.patch.object(BENCH, "NETLIST", changed), mock.patch.object(RUN, "git", return_value=""):
+                with self.assertRaisesRegex(SystemExit, "ac.spice does not match the current netlist"):
+                    RUN.reanalyze("20270101-205622-9c720c6")
+
+    def test_ac_uses_continuous_transfer_phase_and_counts_both_directions(self):
+        req = BENCH.request("ac", "ac.spice", Path("/osdi"))
+        transfer = {m["name"]: m["transfer"] for m in req["measurements"] if "transfer" in m}
+        self.assertEqual(transfer, {
+            key: {"num": "v(out)", "den": "v(inp)", "metric": key}
+            for key in ("phase_margin_deg", "unity_crossing_hz", "unity_crossing_count")})
+        self.assertEqual({m["name"] for m in req["measurements"]}, set(ac()))
+        manifest = json.loads((BENCH.TB / "measurements.json").read_text())
+        self.assertEqual(manifest["ac"]["measurements"], req["measurements"])
+
     def test_generated_decks_are_current_and_sweep_the_capacitor(self):
         for kind, lines in BENCH.decks().items():
             self.assertEqual((BENCH.TB / f"{kind}.spice").read_text(), "\n".join(lines) + "\n")
@@ -249,13 +272,31 @@ class Results(unittest.TestCase):
         self.assertFalse(s["checks"]["pm"]["met"])
         self.assertTrue(s["checks"]["sr"]["met"])
 
-    def test_a_second_crossing_or_an_unsettled_step_fails_the_point(self):
-        rows = RUN.rows_of(parsed({self.KEY: ac(ugf_last=5e8)}))
-        self.assertEqual(sum(bool(r["failed"]) for r in rows), 1)
-        drifting = {**STEP, "v_hi_early": 0.0495}
+    def test_negative_margin_does_not_wrap_to_a_pass(self):
+        # ss / res_bcs, 1.08 V, 125 C, ccscale=0.10 (outside the design grid).
+        result = RUN.summary(RUN.rows_of(parsed({self.KEY: ac(pm_deg=-3.02027)})))
+        self.assertEqual(result["failed"], 0)
+        check = result["checks"]["pm"]
+        self.assertFalse(check["met"])
+        self.assertEqual(check["worst"]["pm"], -3.02027)
+
+    def test_a_fall_followed_by_a_rise_fails_even_with_good_first_margin(self):
+        m = ac(pm_deg=95.74, ugf=9949.65, unity_crossing_count=2)
+        result = RUN.summary(RUN.rows_of(parsed({self.KEY: m})))
+        self.assertEqual(result["failed"], 1)
+        check = result["checks"]["pm"]
+        self.assertFalse(check["met"])
+        self.assertEqual([r["key"] for r in check["misses"]], [self.KEY])
+        self.assertTrue(result["checks"]["follower_pm"]["met"])
+
+    def test_zero_slew_time_and_flat_step_are_invalid_results(self):
         p = parsed()
-        p["step"]["good"][self.KEY] = drifting
-        self.assertEqual(sum(bool(r["failed"]) for r in RUN.rows_of(p)), 1)
+        p["slew"]["good"][self.KEY] = {**SLEW, "t_rise": 0}
+        p["step"]["good"][self.KEY] = {**STEP, "v_hi": STEP["v_lo0"]}
+        row = next(r for r in RUN.rows_of(p) if r["key"] == self.KEY)
+        self.assertEqual(len(row["failed"]), 2)
+        self.assertNotIn("sr", row)
+        self.assertFalse(RUN.step_ok(row))
 
     def test_follower_is_checked_independently_before_rounding(self):
         for change in ({"phase_margin_deg": 64.999}, {"unity_crossing_count": 2}):
@@ -299,6 +340,71 @@ class Results(unittest.TestCase):
         self.assertIn("## Points below the phase margin limit", text)
 
 
+class Runner(unittest.TestCase):
+    """Exercise the command, storage and reporting with synthetic klt replies."""
+
+    KEY = ("ss", "bcs", 1.08, 125.0, 0.8)
+
+    def run_grid(self, points, *, invalid):
+        def submit(kind, pdk, work):
+            work.mkdir(parents=True, exist_ok=True)
+            deck = f"{kind}.spice"
+            (work / deck).write_bytes((BENCH.TB / deck).read_bytes())
+            (work / f"{kind}.request.json").write_text("{}")
+            corners = [
+                {"process": f"{mos}_{res}", "supply_v": {"vdd": vdd}, "temperature_c": temp,
+                 "params": {"ccscale": scale}, "status": "pass",
+                 "measurements": [{"name": n, "value": v, "status": "pass"} for n, v in m.items()]}
+                for (mos, res, vdd, temp, scale), m in points[kind]["good"].items()]
+            if points[kind]["bad"]:
+                return {"status": "error", "error": {"code": "simulation_error"}, "corners": corners}
+            return {"status": "pass", "corners": corners}
+
+        tie = {"body_node": "0", "control_body_node": "xdut.sub!"}
+        with (tempfile.TemporaryDirectory() as tmp, mock.patch.object(RUN, "HERE", Path(tmp)),
+              mock.patch.object(RUN, "git", side_effect=lambda cmd, *args: "" if cmd == "status" else "abc"),
+              mock.patch.object(RUN, "find_pdk", return_value=mock.Mock(revision="f7b")),
+              mock.patch.object(RUN, "tie_check", return_value=tie),
+              mock.patch.object(RUN, "submit", side_effect=submit),
+              mock.patch.object(sys, "argv", ["run.py"]), contextlib.redirect_stdout(io.StringIO())):
+            if invalid:
+                with self.assertRaises(SystemExit) as caught:
+                    RUN.main()
+                self.assertEqual(caught.exception.code, 1)
+            else:
+                RUN.main()
+            record, = (Path(tmp) / "records").glob("*.md")
+            self.assertEqual(RUN.summary(RUN.rows_of(RUN.load(record.stem)))["failed"], int(invalid))
+            return record.read_text()
+
+    def test_missing_ac_point_writes_a_failure_record_then_exits_nonzero(self):
+        text = self.run_grid(parsed(drop={("ac", self.KEY): "missing"}), invalid=True)
+        self.assertIn("**FAILED**: ac: missing", text)
+        self.assertIn("simulation_error", text)
+        pm = next(line for line in text.splitlines() if line.startswith("| Phase margin |"))
+        self.assertIn("| 1/405 | **UNMET** |", pm)
+
+    def test_drift_fails_the_named_step_and_the_grid_count(self):
+        p = parsed()
+        p["follower"]["good"][self.KEY] = {**FOLLOWER, "phase_margin_deg": 65.97}
+        drifting = {**STEP, "v_hi_early": 0.0495}
+        self.assertFalse(RUN.step_ok(RUN.derive_step(drifting)))
+        p["step"]["good"][self.KEY] = drifting
+        text = self.run_grid(p, invalid=True)
+        self.assertIn("**FAILED**: step: the output is still moving", text)
+        worst = next(line for line in text.splitlines() if "worst follower phase margin of the grid" in line)
+        self.assertIn("no result |||| **UNMET**", worst)
+        self.assertIn("**1/405** points had an invalid step", text)
+
+    def test_complete_characterization_can_miss_a_draft_target_and_exit_zero(self):
+        p = parsed()
+        p["slew"]["good"][self.KEY] = {**SLEW, "t_rise": 60e-9}
+        text = self.run_grid(p, invalid=False)
+        self.assertIn("Every point converged", text)
+        self.assertIn("| Slew rate, slower edge | draft ≥ 7.51 V/µs | 5.00 V/µs", text)
+        self.assertIn("| 1/405 | **UNMET** |", text)
+
+
 class Recorded(unittest.TestCase):
     """The figures DR-0005 quotes, recomputed from the stored measurements."""
 
@@ -324,7 +430,8 @@ class Recorded(unittest.TestCase):
             self.assertEqual(deck.read_bytes(), (BENCH.TB / deck.name).read_bytes())
             req = json.loads((stored / f"{kind}.request.json").read_text())
             self.assertEqual(req["analysis"], BENCH.ANALYSES[kind])
-            self.assertEqual(req["measurements"], BENCH.measurements()[kind])
+            if kind != "ac":
+                self.assertEqual(req["measurements"], BENCH.measurements()[kind])
 
     def test_previous_run_remains_readable_and_identifies_the_reused_step(self):
         first = RUN.rows_of(RUN.load(RUN.FIRST_RUN))

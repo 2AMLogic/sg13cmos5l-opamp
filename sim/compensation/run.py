@@ -11,8 +11,8 @@ record from the stored measurements of ``<id>`` without simulating; the old
 record stays.
 
 The limits are those of spec/decision-records/0005-compensation.md, which was
-committed before the first grid run. A point that is missing, did not converge
-or lacks a measurement is a failed point of the record, not an omitted one.
+committed before the first grid run. Invalid or missing points are recorded
+before exiting nonzero. A complete run can still miss a design target.
 """
 
 import datetime as dt
@@ -36,6 +36,9 @@ from harness.pdk import find_pdk  # noqa: E402
 
 KINDS = tuple(bench.ANALYSES)
 FIRST_RUN = "20270101-195137-550b414"  # predates the follower measurement
+LEGACY_AC = (FIRST_RUN, "20270101-205622-9c720c6")
+LEGACY_NOTE = ("The original AC measurement used wrapped phase and compared only falling "
+               "crossings. Its data cannot rule out a phase wrap or a rising crossing.")
 CAPACITY_WAIT_S = 600
 #: A saturated fleet refuses a launch after the capacity wait; ask again.
 ATTEMPTS = 6
@@ -67,11 +70,13 @@ def sha(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def checked_bench() -> None:
+def checked_bench(directory: Path) -> None:
+    """Compare the decks used for this record directly with the current circuit."""
     for kind, lines in bench.decks().items():
-        if (bench.TB / f"{kind}.spice").read_text() != "\n".join(lines) + "\n":
-            raise SystemExit("testbench is stale: run bench.py")
-    inputs = [bench.TB, bench.NETLIST, HERE / "bench.py", HERE / "run.py", HERE.parent / "harness"]
+        deck = directory / f"{kind}.spice"
+        if not deck.is_file() or deck.read_text() != "\n".join(lines) + "\n":
+            raise SystemExit(f"{deck} does not match the current netlist and bench")
+    inputs = [directory, bench.NETLIST, HERE / "bench.py", HERE / "run.py", HERE.parent / "harness"]
     if git("status", "--porcelain", "--", *map(str, inputs)):
         raise SystemExit("commit the bench, harness and netlist first")
 
@@ -242,14 +247,17 @@ def parse(envelope: dict, names: list[str], *, wanted=None, key_of=point_key) ->
 
 # ------------------------------------------------------------------- analysis
 
+def loop_metrics(m: dict) -> dict:
+    return {"pm": m["phase_margin_deg"], "ugf": m["unity_crossing_hz"] / 1e6,
+            "one_crossing": m["unity_crossing_count"] == 1}
+
+
 def derive_ac(m: dict) -> dict:
     margins = {d: 1e3 * (abs(m[f"vds_{d}"]) - abs(m[f"vdss_{d}"])) for d in bench.DEVICES}
     return {
+        **(m.get("legacy_loop") or loop_metrics(m)),
         "a0": m["a0_db"],
-        "ugf": m["ugf"] / 1e6,
         "gbw": m["gbw_100k"] / 1e6,
-        "pm": 180 + math.degrees(m["ph_ugf"]),
-        "one_crossing": m["ugf"] == m["ugf_last"],
         "c": m["c_ref"] * 1e12, "r": m["r_ref"],
         "idd": (bench.IBIAS + sum(abs(m[f"ids_{d}"]) for d in bench.FROM_VDD)) * 1e6,
         "margins": margins,
@@ -257,6 +265,8 @@ def derive_ac(m: dict) -> dict:
 
 
 def derive_slew(m: dict) -> dict:
+    if any(m[k] <= 0 for k in ("t_rise", "t_fall", "t_rise_in", "t_fall_in")):
+        raise ValueError("edge times must be positive")
     w, wi = 2 * bench.SLEW_WINDOW, 2 * bench.SLEW_INNER
     rise, fall = w / m["t_rise"] / 1e6, w / m["t_fall"] / 1e6
     inner = max(abs(wi / m["t_rise_in"] / 1e6 / rise - 1), abs(wi / m["t_fall_in"] / 1e6 / fall - 1))
@@ -264,12 +274,13 @@ def derive_slew(m: dict) -> dict:
 
 
 def derive_follower(m: dict) -> dict:
-    return {"follower_pm": m["phase_margin_deg"], "follower_ugf": m["unity_crossing_hz"] / 1e6,
-            "follower_one_crossing": m["unity_crossing_count"] == 1}
+    return {f"follower_{k}": v for k, v in loop_metrics(m).items()}
 
 
 def derive_step(m: dict) -> dict:
     up, down = m["v_hi"] - m["v_lo0"], m["v_hi"] - m["v_lo1"]
+    if min(up, down) <= 0:
+        raise ValueError("the high level must exceed both low levels")
     return {
         "step_mv": 1e3 * up,
         "os_rise": max(0.0, m["v_max"] - m["v_hi"]) / up,
@@ -283,23 +294,30 @@ def derive_step(m: dict) -> dict:
 DERIVE = {"ac": derive_ac, "follower": derive_follower, "slew": derive_slew, "step": derive_step}
 
 
+def derive(kind: str, values: dict) -> dict:
+    """Apply the same validity checks to the sizing screen and the grid."""
+    result = DERIVE[kind](values)
+    if not result.get("one_crossing", True) or not result.get("follower_one_crossing", True):
+        raise ValueError("expected exactly one 0 dB crossing")
+    if kind == "step" and result["drift"] > SETTLED_SLOPE:
+        raise ValueError("the output is still moving at the end of the window")
+    return result
+
+
 def rows_of(parsed: dict) -> list[dict]:
-    """One row per grid point, in grid order. ``failed`` lists what is missing."""
+    """One row per grid point. Keep invalid measurements out of the results."""
     rows = []
     for key in bench.keys():
         row = dict(zip(("mos", "res", "vdd", "temp", "scale"), key), key=key, failed=[])
         for kind in parsed:
             values = parsed[kind]["good"].get(key)
             if values is None:
-                row["failed"].append(f"{kind}: {parsed[kind]['bad'][key]}")
-            else:
-                row.update(DERIVE[kind](values))
-        if "pm" in row and not row["one_crossing"]:
-            row["failed"].append("ac: the gain crosses 0 dB more than once")
-        if "follower_pm" in row and not row["follower_one_crossing"]:
-            row["failed"].append("follower: expected exactly one 0 dB crossing")
-        if "drift" in row and row["drift"] > SETTLED_SLOPE:
-            row["failed"].append("step: the output is still moving at the end of the window")
+                row["failed"].append(f"{kind}: {parsed[kind]['bad'].get(key, 'missing')}")
+                continue
+            try:
+                row.update(derive(kind, values))
+            except ValueError as exc:
+                row["failed"].append(f"{kind}: {exc}")
         rows.append(row)
     return rows
 
@@ -332,7 +350,8 @@ CHECKS = (
 
 
 def step_ok(row: dict) -> bool:
-    return (max(row["os_rise"], row["os_fall"]) <= OVERSHOOT_LIMIT
+    return ("drift" in row and row["drift"] <= SETTLED_SLOPE
+            and max(row["os_rise"], row["os_fall"]) <= OVERSHOOT_LIMIT
             and max(row["ts_rise"], row["ts_fall"]) <= SETTLE_LIMIT_S)
 
 
@@ -369,16 +388,16 @@ def dr0004_delta(rows: list[dict]) -> tuple[float, float]:
 
 def summary(rows: list[dict]) -> dict:
     failed = [r for r in rows if r["failed"]]
-    out = {"points": len(rows), "failed": len(failed), "checks": {}}
+    out = {"points": len(rows), "failed": len(failed), "checks": {},
+           "step_misses": sum(not step_ok(r) for r in rows)}
     for name, key, limit, _, unit, label in CHECKS:
         have = [r for r in rows if key in r]
         low = min(have, key=lambda r: r[key]) if have else None
-        crossing = {"pm": "one_crossing", "follower_pm": "follower_one_crossing"}.get(key)
-        misses = [r for r in have if r[key] < limit or (crossing and not r[crossing])]
+        misses = [r for r in rows if key not in r or r[key] < limit]
         out["checks"][key] = {"name": name, "unit": unit, "label": label, "limit": limit,
                               "worst": low, "best": max(have, key=lambda r: r[key]) if have else None,
                               "misses": misses,
-                              "met": bool(have) and not misses and len(have) == len(rows)}
+                              "met": bool(have) and not misses}
     return out
 
 
@@ -416,7 +435,7 @@ def record(record_id: str, rows: list[dict], tie: dict, headers: dict, pdk, comm
         name = c["name"].replace("|", r"\|")
         lines.append(f"| {name} | {c['label']} | "
                      + (f"{w[key]:.2f} {c['unit']} | {at(w)}" if w else "no result | —")
-                     + f" | {len(c['misses']) + len([r for r in rows if key not in r])}/{len(rows)}"
+                     + f" | {len(c['misses'])}/{len(rows)}"
                      f" | {verdict(c['met'])} |")
     lines += [""]
 
@@ -451,8 +470,8 @@ def record(record_id: str, rows: list[dict], tie: dict, headers: dict, pdk, comm
                               max(stepped, key=lambda r: max(r["os_rise"], r["os_fall"]))))
         lines.append(step_row("longest settling of the grid",
                               max(stepped, key=lambda r: max(r["ts_rise"], r["ts_fall"]))))
-    step_misses = [r for r in rows if "os_rise" not in r or not step_ok(r)]
-    lines += ["", f"Points outside either step limit: **{len(step_misses)}/{len(rows)}**.", ""]
+    lines += ["", f"**{s['step_misses']}/{len(rows)}** points had an invalid step or "
+              "exceeded a step limit.", ""]
 
     # What was simulated.
     dm, di = dr0004_delta(rows)
@@ -485,8 +504,10 @@ def record(record_id: str, rows: list[dict], tie: dict, headers: dict, pdk, comm
         "",
         "- Loop gain: loop closed at DC through 1 GH, **inverting input returned through 1 F "
         "to AC ground**, VCM = VDD/2, CL = 2 pF, no resistive load, 10 µA external bias. "
-        "`ac dec 50` from 1 Hz to 1 GHz. DC gain is |A| at 1 Hz. Unity-gain frequency and phase "
-        "are read at the first 0 dB crossing; a second crossing below 1 GHz fails the point.",
+        "`ac dec 50` from 1 Hz to 1 GHz. DC gain is |A| at 1 Hz. "
+        + (LEGACY_NOTE if data_id in LEGACY_AC else
+           "klt measures `v(out)/v(inp)` with continuous phase at the first falling unity "
+           "crossing and counts both rising and falling crossings."),
         "- Follower loop gain includes the input gate load isolated by the 1 GH inductor "
         "in the AC bench. With the non-inverting input at VDD/2, klt's `tian` measurement "
         "injects 1 V from out to inn and 1 A from ground into inn in separate AC passes. "
@@ -544,11 +565,12 @@ def record(record_id: str, rows: list[dict], tie: dict, headers: dict, pdk, comm
 
     # Misses of each check, in full.
     for key, c in s["checks"].items():
-        if c["misses"]:
+        below = [r for r in c["misses"] if key in r]
+        if below:
             lines += [f"## Points below the {c['name'].lower()} limit ({c['label']})", "",
                       f"| MOS | Resistor | °C | VDD (V) | Cc scale | {c['unit']} |",
                       "|---|---|---|---|---|---|",
-                      *(f"| {where(r)} | {r[key]:.3f} |" for r in c["misses"]), ""]
+                      *(f"| {where(r)} | {r[key]:.3f} |" for r in below), ""]
 
     # Every point.
     lines += ["## All points", "",
@@ -591,6 +613,12 @@ def load(record_id: str) -> dict:
     raw = json.loads(gzip.decompress(
         (HERE / "corners" / record_id / "measurements.json.gz").read_bytes()))
     by_name = {store_key(k): k for k in bench.keys()}
+    if record_id in LEGACY_AC:
+        # Preserve the original calculation only for these archived .meas
+        # results. They contain no count of rising crossings.
+        for m in raw["ac"]["good"].values():
+            m["legacy_loop"] = {"pm": 180 + math.degrees(m["ph_ugf"]), "ugf": m["ugf"] / 1e6,
+                                "one_crossing": m["ugf"] == m["ugf_last"]}
     return {kind: {"good": {by_name[n]: v for n, v in raw[kind]["good"].items()},
                    "bad": {by_name[n]: v for n, v in raw[kind]["bad"].items()}}
             for kind in (("ac", "slew", "step") if record_id == FIRST_RUN else KINDS)}
@@ -599,23 +627,24 @@ def load(record_id: str) -> dict:
 def report(record_id: str) -> None:
     s = summary(rows_of(load(record_id)))
     print(record_id, "failed points:", s["failed"])
+    if record_id in LEGACY_AC:
+        print(LEGACY_NOTE)
     for key, c in s["checks"].items():
         if key == "follower_pm" and record_id == FIRST_RUN:
             continue
         w = c["worst"]
         print(f"  {c['name']}: worst {w[key]:.3f} {c['unit']} at {w['key']}, "
-              f"{len(c['misses'])} below {c['limit']}" if w else f"  {c['name']}: no result")
+              f"{len(c['misses'])} below {c['limit']} or invalid" if w else f"  {c['name']}: no result")
+    print(f"  Unity-gain step: {s['step_misses']}/{s['points']} invalid or outside limits")
+    if s["failed"]:
+        raise SystemExit(1)
 
 
 def reanalyze(data_id: str) -> None:
     """A new record from the measurements of ``data_id``. The netlist and
     decks must still be the ones that run used."""
     out = HERE / "corners" / data_id
-    if git("status", "--porcelain", "--", str(HERE / "run.py"), str(HERE / "bench.py")):
-        raise SystemExit("commit run.py and bench.py first")
-    for kind in KINDS:
-        if (out / f"{kind}.spice").read_text() != (bench.TB / f"{kind}.spice").read_text():
-            raise SystemExit(f"{kind}: the deck has changed since {data_id}")
+    checked_bench(out)
     commit = git("rev-parse", "--short", "HEAD")
     record_id = f"{dt.datetime.now(dt.timezone.utc):%Y%m%d-%H%M%S}-{commit}"
     headers = {k: json.loads((out / f"{k}.envelope.json").read_text()) for k in KINDS}
@@ -632,7 +661,7 @@ def main() -> None:
         return report(sys.argv[2])
     if sys.argv[1:2] == ["--reanalyze"]:
         return reanalyze(sys.argv[2])
-    checked_bench()
+    checked_bench(bench.TB)
     pdk = find_pdk(HERE.parent)
     pdk.check_osdi()
     commit = git("rev-parse", "--short", "HEAD")
@@ -649,6 +678,8 @@ def main() -> None:
     if any(refused.values()):
         raise SystemExit(f"the fleet did not start every request after {ATTEMPTS} attempts "
                          f"each: {refused}. Nothing was recorded.")
+    # The circuit could have changed while the four simulations were running.
+    checked_bench(work)
     out.mkdir(parents=True)
     parsed, headers = {}, {}
     for kind in KINDS:

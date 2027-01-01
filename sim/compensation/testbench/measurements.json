@@ -14,16 +14,28 @@
     "expr": "vm(out)[250]*1e5"
    },
    {
-    "name": "ugf",
-    "spice": ".meas ac ugf when vdb(out)=0 fall=1"
+    "name": "phase_margin_deg",
+    "transfer": {
+     "num": "v(out)",
+     "den": "v(inp)",
+     "metric": "phase_margin_deg"
+    }
    },
    {
-    "name": "ugf_last",
-    "spice": ".meas ac ugf_last when vdb(out)=0 fall=last"
+    "name": "unity_crossing_hz",
+    "transfer": {
+     "num": "v(out)",
+     "den": "v(inp)",
+     "metric": "unity_crossing_hz"
+    }
    },
    {
-    "name": "ph_ugf",
-    "spice": ".meas ac ph_ugf find vp(out) when vdb(out)=0 fall=1"
+    "name": "unity_crossing_count",
+    "transfer": {
+     "num": "v(out)",
+     "den": "v(inp)",
+     "metric": "unity_crossing_count"
+    }
    },
    {
     "name": "c_ref",

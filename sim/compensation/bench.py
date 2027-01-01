@@ -198,13 +198,14 @@ def index(t: float) -> int:
 
 def measurements() -> dict[str, list[dict]]:
     w, wi = SLEW_WINDOW, SLEW_INNER
+    loop_metrics = ("phase_margin_deg", "unity_crossing_hz", "unity_crossing_count")
     ac = [
         {"name": "a0_db", "expr": "vdb(out)[0]"},
         # |A| x f at 100 kHz (index 250), on the -20 dB/decade slope.
         {"name": "gbw_100k", "expr": "vm(out)[250]*1e5"},
-        {"name": "ugf", "spice": ".meas ac ugf when vdb(out)=0 fall=1"},
-        {"name": "ugf_last", "spice": ".meas ac ugf_last when vdb(out)=0 fall=last"},
-        {"name": "ph_ugf", "spice": ".meas ac ph_ugf find vp(out) when vdb(out)=0 fall=1"},
+        # Follow continuous phase through -180° and count both crossing directions.
+        *({"name": metric, "transfer": {"num": "v(out)", "den": "v(inp)", "metric": metric}}
+          for metric in loop_metrics),
         {"name": "c_ref", "expr": f"-imag(i(vcref))[{K_1MHZ}]/(2*pi*{F_1MHZ:g})"},
         {"name": "r_ref", "expr": "1/real(0-i(vrref))[0]"},
         *({"name": f"{q}_{dev}", "expr": op(dev, q)}
@@ -243,7 +244,7 @@ def measurements() -> dict[str, list[dict]]:
             "voltage_pass": "voltage", "current_pass": "current",
             "series_injection": {"load_node": "inn", "source": "vinj"},
             "metric": metric}}
-        for metric in ("phase_margin_deg", "unity_crossing_hz", "unity_crossing_count")
+        for metric in loop_metrics
     ]
     return {"ac": ac, "follower": follower, "slew": slew, "step": step}
 
