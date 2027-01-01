@@ -1,0 +1,124 @@
+{
+  "engine": "ngspice",
+  "netlist": "/home/ubuntu/GitHub/sg13cmos5l-opamp/.loom/worktrees/issue-4/sim/dc-gain/corners/mc-20261229-060723-538806b/t27.spice",
+  "models": {
+    "pdk": "ihp-sg13cmos5l"
+  },
+  "corners": {
+    "process": [
+      {
+        "name": "tt_mm",
+        "sections": [
+          {
+            "lib": "libs.tech/ngspice/models/cornerCAP.lib",
+            "section": "cap_typ"
+          },
+          {
+            "lib": "libs.tech/ngspice/models/cornerMOSlv.lib",
+            "section": "mos_tt_mismatch"
+          },
+          {
+            "lib": "libs.tech/ngspice/models/cornerRES.lib",
+            "section": "res_typ"
+          }
+        ]
+      },
+      {
+        "name": "ss_mm",
+        "sections": [
+          {
+            "lib": "libs.tech/ngspice/models/cornerCAP.lib",
+            "section": "cap_typ"
+          },
+          {
+            "lib": "libs.tech/ngspice/models/cornerMOSlv.lib",
+            "section": "mos_ss_mismatch"
+          },
+          {
+            "lib": "libs.tech/ngspice/models/cornerRES.lib",
+            "section": "res_typ"
+          }
+        ]
+      },
+      {
+        "name": "ff_mm",
+        "sections": [
+          {
+            "lib": "libs.tech/ngspice/models/cornerCAP.lib",
+            "section": "cap_typ"
+          },
+          {
+            "lib": "libs.tech/ngspice/models/cornerMOSlv.lib",
+            "section": "mos_ff_mismatch"
+          },
+          {
+            "lib": "libs.tech/ngspice/models/cornerRES.lib",
+            "section": "res_typ"
+          }
+        ]
+      }
+    ],
+    "temperature_c": [
+      27.0
+    ]
+  },
+  "analysis": {
+    "kind": "ac",
+    "args": "lin 1 1 1"
+  },
+  "measurements": [
+    {
+      "name": "ad_lo",
+      "expr": "mag(v(out_d_lo))"
+    },
+    {
+      "name": "ad_nom",
+      "expr": "mag(v(out_d_nom))"
+    },
+    {
+      "name": "ad_hi",
+      "expr": "mag(v(out_d_hi))"
+    },
+    {
+      "name": "ac_lo",
+      "expr": "mag(v(out_c_lo))"
+    },
+    {
+      "name": "ac_nom",
+      "expr": "mag(v(out_c_nom))"
+    },
+    {
+      "name": "ac_hi",
+      "expr": "mag(v(out_c_hi))"
+    },
+    {
+      "name": "av_lo",
+      "expr": "mag(v(out_v_lo))"
+    },
+    {
+      "name": "av_nom",
+      "expr": "mag(v(out_v_nom))"
+    },
+    {
+      "name": "av_hi",
+      "expr": "mag(v(out_v_hi))"
+    }
+  ],
+  "options": {
+    "timeout_s": 120,
+    "keep_artifacts": true,
+    "stage_model_inputs": true,
+    "osdi_preload": [
+      "/home/ubuntu/GitHub/sg13cmos5l-opamp/.loom/worktrees/issue-4/sim/build/osdi/psp103.osdi",
+      "/home/ubuntu/GitHub/sg13cmos5l-opamp/.loom/worktrees/issue-4/sim/build/osdi/psp103_nqs.osdi",
+      "/home/ubuntu/GitHub/sg13cmos5l-opamp/.loom/worktrees/issue-4/sim/build/osdi/r3_cmc.osdi",
+      "/home/ubuntu/GitHub/sg13cmos5l-opamp/.loom/worktrees/issue-4/sim/build/osdi/cap_cmomi.osdi",
+      "/home/ubuntu/GitHub/sg13cmos5l-opamp/.loom/worktrees/issue-4/sim/build/osdi/cap_cmomf.osdi"
+    ]
+  },
+  "monte_carlo": {
+    "n": 200,
+    "seed": 20261229,
+    "vary": "mismatch"
+  }
+}

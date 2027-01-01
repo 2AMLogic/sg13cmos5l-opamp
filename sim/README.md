@@ -57,6 +57,24 @@ unlimited ideal source has spurious latched solutions. Monte Carlo goes through
 `harness.fleet.run_mc`, which refuses a population with a failed, missing,
 repeated, unrequested or non-finite sample. It needs `mm_ok=1` on each device and a `mos_*_mismatch` section.
 
+## gm/ID, DC gain and topology estimates
+
+`gm-id/` sweeps the LV MOS devices (`run.py simulate`, then `run.py report`).
+`dc-gain/` runs `design/netlist/opamp_fc.spice` over 45 points (`run.py`) and
+under mismatch (`mc.py`); `bench.py` copies the netlist into the fragment.
+`topology/estimate.py <gm-id record>` computes the first-order option table.
+The two grids are one `klt sim` request each (`onejob.py`).
+
+`mc.py` runs three decks that differ only in the AC drives, so that each
+sample's three responses come from one amplifier.
+`dc-gain/records/mc-20261229-060723-538806b.md` predates this and paired
+responses of different amplifiers; it is superseded by
+`mc-20261231-060403-68e6d04.md` (see
+[DR-0003](../spec/decision-records/0003-amplifier-topology.md#cmrr-and-psrr-with-mismatch)).
+`mc.py --reanalyze <id>` writes a new record from the samples of `<id>` without
+simulating; `mc-20261231-114329-8f62063.md` does so to correct the medians of
+`mc-20261231-060403-68e6d04.md`.
+
 ## Shared workers
 
 When `KLT_SIM_BACKEND` is set to a remote backend, a grid of more than one point

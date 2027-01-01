@@ -13,7 +13,7 @@ capacitive loads.
 
 ```
 Area (measured, post-layout): not yet measured
-Design stage: spec
+Design stage: schematic-sim
 ```
 
 <!-- The two fields above are correct as they stand for a repo where nothing is
@@ -32,8 +32,11 @@ Design stage: spec
      — describing what this repo has produced and recorded evidence for, never
      what it is aiming at. One token; not a range, not a hedge, not prose. -->
 
-**Just opened, specification phase.** Nothing is designed yet, nothing has been
-taped out, and nothing has been measured.
+**A first schematic exists and has been simulated for DC gain and rejection.**
+Nothing has been taped out or laid out as an amplifier, and the targets
+below are still drafts. The topology (folded-cascode first stage, common-source
+second stage) is [proposed, not ratified](spec/decision-records/0003-amplifier-topology.md);
+the record lists what is still open in the circuit.
 
 The nearest existing design is
 [sg13g2-opamp](https://github.com/2AMLogic/sg13g2-opamp), a two-stage amplifier
@@ -44,9 +47,14 @@ its gain, common-mode rejection and supply rejection are too low.
 
 Not here, and what each item waits on:
 
-- **No schematic.** It waits on a topology decision (issue #4) and a
-  compensation capacitor choice (issue #3).
-- **Simulation groundwork.** The [simulation harness](sim/README.md) has a recorded PDK smoke run and an input-pair mismatch bench (#2 and #5). Amplifier-level verification follows the schematic.
+- **No finished schematic.** `design/opamp_fc.sch` uses an ideal compensation
+  capacitor and resistor; the capacitor choice is issue #3.
+- **Further verification.** The gain sweep also reports unity-gain frequency
+  and phase margin with ideal compensation. Slew rate, noise, offset and
+  ranges still need amplifier simulations. The
+  [simulation harness](sim/README.md) also has a recorded PDK smoke run and an
+  input-pair mismatch bench (#2 and #5); that bench is not a measurement of this
+  amplifier's offset.
 - **No layout.** It waits on a schematic that meets its targets.
 - **No 3.3 V version.** The draft is 1.2 V only. The bandgap and the regulator
   core that exist on this process use 3.3 V amplifiers of their own, and this
@@ -77,8 +85,8 @@ using IHP SG13CMOS5L, not just this repo.
 | Slew rate | ≥ 7.51 V/µs, slower edge | — | [sg13g2-opamp]. Re-derive with the new capacitor |
 | Input-referred noise, 100 Hz–1 MHz | ≤ 108.9 µVrms | — | [sg13g2-opamp]. Re-derive if the input pair changes |
 | Input-referred offset | OPEN | — | Statistical row. sg13g2-opamp measures 46.7 mV in simulation (systematic plus 3σ), which is too large to copy as a target |
-| Common-mode rejection, mismatch included | ≥ 50 dB | — | [sky130-opamp] proposal; also the direction set in [sg13g2-opamp#332]. That design ratified 26.68 dB |
-| Supply rejection (PSRR+), DC | ≥ 50 dB | — | The public LMV321 figure cited in [sg13g2-opamp#332]. That design simulates 26.9 dB at worst |
+| Common-mode rejection, mismatch included | ≥ 50 dB | — | [sky130-opamp] proposal; also the direction set in [sg13g2-opamp#332]. That design ratified 26.68 dB, which it marks unverified on its redrawn netlist |
+| Supply rejection (PSRR+), DC | ≥ 50 dB | — | The public LMV321 figure cited in [sg13g2-opamp#332]. That design simulated 26.9 dB at worst before its 2026-12-24 netlist redraw and 43.26 dB after it |
 | Input common-mode range | OPEN | — | sg13g2-opamp's range missed its own mid-supply bias point at 15 of 45 points. Set after the topology is chosen |
 | Output range | OPEN | — | State as an output voltage range, not as headroom. Set after the topology is chosen |
 | Supply current, bias reference included | ≤ 119.7 µA | — | [sg13g2-opamp]. Re-derive; a higher-gain topology may need a different split |
