@@ -158,6 +158,18 @@ class Results(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 RUN.parse({"corners": corners}, names)
 
+    def test_a_capacity_refusal_is_recognised_on_either_stream(self):
+        # klt sim exits 1 with an empty stdout and the error envelope on stderr.
+        stderr = 'klt sim: launch refused\n{\n "error": {\n  "code": "batch_no_capacity"\n }\n}\n'
+        envelope, code = RUN.read_reply("", stderr)
+        self.assertEqual(code, "batch_no_capacity")
+        self.assertEqual(RUN.parse(envelope, ["t_rise"])["good"], {})
+        self.assertEqual(RUN.read_reply('{"error": {"code": "batch_no_capacity"}}', "")[1],
+                         "batch_no_capacity")
+        self.assertEqual(RUN.read_reply("", "Traceback: boom"), (None, ""))
+        report = {"status": "pass", "corners": [{}]}
+        self.assertEqual(RUN.read_reply(__import__("json").dumps(report), ""), (report, ""))
+
     def test_derived_quantities(self):
         a = RUN.derive_ac(ac(pm_deg=64.25))
         self.assertAlmostEqual(a["pm"], 64.25)

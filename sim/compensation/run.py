@@ -146,45 +146,53 @@ def tie_check(pdk, work: Path) -> dict:
 
 # ---------------------------------------------------------------------- fleet
 
-def submit(kind: str, pdk, out: Path, work: Path) -> dict:
-    deck = out / f"{kind}.spice"
+def submit(kind: str, pdk, work: Path) -> dict:
+    """The envelope of one request. The deck and request are written to
+    ``work``; nothing reaches ``corners/`` until all three requests have
+    returned. A job that already finished with the same inputs is collected
+    instead of launched again (``--reuse-matching``), so a run that lost one
+    request to capacity does not repeat the other two."""
+    work.mkdir(parents=True, exist_ok=True)
+    deck = work / f"{kind}.spice"
     deck.write_text((bench.TB / f"{kind}.spice").read_text())
-    request = out / f"{kind}.request.json"
+    request = work / f"{kind}.request.json"
     request.write_text(json.dumps(bench.request(kind, deck.name, pdk.osdi_dir), indent=1) + "\n")
-    backend = os.environ.get("KLT_SIM_BACKEND", "local")
+    batch = os.environ.get("KLT_SIM_BACKEND", "local") == "batch"
+    env = {**os.environ, "PDK_ROOT": str(pdk.path.parent), "PDK": pdk.variant}
     for attempt in range(ATTEMPTS):
+        outdir = work / f"{kind}-{attempt}"
         proc = subprocess.run(
             ["klt", "sim", "--format", "json", "--portable-paths",
-             *(["--wait-for-capacity", str(CAPACITY_WAIT_S)] if backend == "batch" else []),
-             "-o", str(work / f"{kind}-{attempt}"), str(request)],
-            capture_output=True, text=True, check=False,
-            env={**os.environ, "PDK_ROOT": str(pdk.path.parent), "PDK": pdk.variant})
-        try:
-            envelope = json.loads(proc.stdout)
-        except ValueError:
+             *(["--wait-for-capacity", str(CAPACITY_WAIT_S), "--reuse-matching"] if batch else []),
+             "-o", str(outdir), str(request)],
+            capture_output=True, text=True, check=False, env=env)
+        envelope, refused = read_reply(proc.stdout, proc.stderr)
+        if envelope is None:
             raise SystemExit(f"{kind}: klt sim exit {proc.returncode}\n{proc.stdout[-2000:]}\n"
                              f"{proc.stderr[-2000:]}")
-        refused = refusal(envelope)
         if not refused:
-            break
+            return envelope
         print(f"{kind}: attempt {attempt + 1}: {refused}", flush=True)
-        withdraw(proc.stderr, request, work / f"{kind}-{attempt}", pdk)
+        # A refused job stays queued and keeps its reservation; cancel it
+        # before asking again.
+        for job in sorted(set(re.findall(r"--cancel (klt-sim-[0-9a-f]+)", proc.stderr))):
+            subprocess.run(["klt", "sim", str(request), "-o", str(outdir), "--cancel", job],
+                           capture_output=True, text=True, check=False, env=env)
     return envelope
 
 
-def refusal(envelope: dict) -> str:
-    """The capacity code if the fleet never started the job, else ''."""
+def read_reply(stdout: str, stderr: str) -> tuple[dict | None, str]:
+    """``(envelope, capacity code)``. On a capacity refusal ``klt sim`` exits 1
+    with nothing on stdout and the error envelope on stderr; that is an empty
+    envelope and the code, so the caller can ask again. ``(None, '')`` is a
+    reply that is neither a report nor a capacity refusal."""
+    try:
+        envelope = json.loads(stdout)
+    except ValueError:
+        code = next((c for c in REFUSED if f'"code": "{c}"' in stderr), "")
+        return ({"error": {"code": code, "message": stderr[-600:]}} if code else None), code
     code = (envelope.get("error") or {}).get("code", "")
-    return code if code in REFUSED and not envelope.get("corners") else ""
-
-
-def withdraw(stderr: str, request: Path, outdir: Path, pdk) -> None:
-    """A refused job stays queued and keeps its reservation; cancel it before
-    asking again."""
-    for job in sorted(set(re.findall(r"--cancel (klt-sim-[0-9a-f]+)", stderr))):
-        subprocess.run(["klt", "sim", str(request), "-o", str(outdir), "--cancel", job],
-                       capture_output=True, text=True, check=False,
-                       env={**os.environ, "PDK_ROOT": str(pdk.path.parent), "PDK": pdk.variant})
+    return envelope, (code if code in REFUSED and not envelope.get("corners") else "")
 
 
 def point_key(corner: dict) -> tuple:
@@ -599,13 +607,19 @@ def main() -> None:
     work = HERE / "_build" / record_id
     tie = tie_check(pdk, work)
     print("tie check:", tie, flush=True)
-    out.mkdir(parents=True)
     names = {kind: [m["name"] for m in ms] for kind, ms in bench.measurements().items()}
     # Three clients that wait on the fleet; nothing is simulated on this host.
     with ThreadPoolExecutor(max_workers=len(KINDS)) as pool:
-        envelopes = dict(zip(KINDS, pool.map(lambda k: submit(k, pdk, out, work), KINDS)))
+        envelopes = dict(zip(KINDS, pool.map(lambda k: submit(k, pdk, work), KINDS)))
+    refused = {k: read_reply(json.dumps(e), "")[1] for k, e in envelopes.items()}
+    if any(refused.values()):
+        raise SystemExit(f"the fleet did not start every request after {ATTEMPTS} attempts "
+                         f"each: {refused}. Nothing was recorded.")
+    out.mkdir(parents=True)
     parsed, headers = {}, {}
     for kind in KINDS:
+        for name in (f"{kind}.spice", f"{kind}.request.json"):
+            (out / name).write_text((work / name).read_text())
         parsed[kind] = parse(envelopes[kind], names[kind])
         headers[kind] = {k: v for k, v in envelopes[kind].items()
                          if k not in ("corners", "measurements", "coverage")}

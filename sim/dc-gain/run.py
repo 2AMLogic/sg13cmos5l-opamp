@@ -183,7 +183,8 @@ def main() -> None:
         "## Conditions", "",
         "- Schematic (`design/opamp_fc.sch`), no layout parasitics, **mismatch off**.",
         "- 5 MOS corners × −40/27/125 °C × 1.08/1.20/1.32 V. Resistor and capacitor "
-        "libraries at typical (the amplifier uses ideal Cc and Rz).",
+        "libraries at typical; resistor corners and the capacitor sweep are in "
+        "`sim/compensation`.",
         "- Loop closed at DC through 1 GH with the inverting input returned through 1 F to AC ground. "
         "VCM = VDD/2, CL = 2 pF, no resistive load, 10 µA external bias current.",
         "- DC gain is |Av| at 1 Hz. The same points at 0.1 Hz differ by at most "
@@ -198,7 +199,8 @@ def main() -> None:
         f"| PSRR+ at 1 Hz, **mismatch off**, dB | {span('psrr')} |",
         f"| Smallest margin across all MOSFETs, mV | {span('margin_mv')} |", "",
         "The CMRR and PSRR+ rows cover systematic effects only. Phase margin and "
-        "unity-gain frequency use an ideal Cc (2.5 pF) and Rz (3.5 kΩ).", "",
+        "unity-gain frequency are at the typical resistor and the nominal capacitor "
+        "only, on a 10-point-per-decade grid; `sim/compensation` is the record for both.", "",
         "## Gain at 1 Hz and total supply current", "",
         f"Old values come from [{BASELINE}]({BASELINE}.md). **BELOW** flags gains under "
         f"{TARGET_DB:g} dB. Idd sums absolute drain currents of M3, M4, M10, MBP and MBPC "

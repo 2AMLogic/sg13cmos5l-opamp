@@ -83,6 +83,40 @@ uses fresh samples. To repeat both, commit the regenerated netlist and
 bench first, then run `python3 dc-gain/run.py` and `python3 dc-gain/mc.py`
 from `sim/`.
 
+## Compensation
+
+`compensation/` measures loop gain, slew and a unity-gain step of
+`design/netlist/opamp_fc.spice` over 405 points: 5 MOS corners × 3 resistor
+corners × 3 supplies × 3 temperatures × the capacitor at 0.80 / 1.00 / 1.20 of
+its model value. The limits are in
+[DR-0005](../spec/decision-records/0005-compensation.md).
+
+```bash
+cd sim
+python3 compensation/bench.py     # decks from design/netlist; commit them
+python3 compensation/run.py       # tie check, three klt sim requests, record
+python3 compensation/run.py --reanalyze <id>   # new record from stored data
+```
+
+- One amplifier per deck and one ngspice run per grid point. Supply is the
+  request's `corners.supply_v`, the capacitor scale its `corners.params`, and
+  each MOS × resistor corner one `corners.process` entry. `onejob.py` is not
+  used: it folds the supplies into the deck.
+- The capacitor has no corner model. `bench.py` rewrites its multiplier to
+  `{ccscale}`, and every run also measures a stand-alone copy of the capacitor
+  and of the resistor, so the record shows the values that were simulated.
+- A point that is missing, does not converge or lacks a measurement stays in
+  the record as a failed point.
+- The transient decks use Gear integration. The `cap_cmomi` model has series
+  inductance; with the default trapezoidal method about one run in fifteen took
+  30 times longer, with the same edge times.
+- Before submitting, `run.py` reads ngspice's expanded listing of the loop-gain
+  deck and checks that the resistor body inside the amplifier is on a driven
+  node. It also runs the `sub!` default as a control and stops if that passes.
+  This is one local `ngspice -b` that solves nothing
+  ([klayout-tools#12543](https://github.com/2AMLogic/klayout-tools/issues/12543)).
+- A fleet capacity refusal is retried; the refused job is cancelled first.
+
 ## Shared workers
 
 When `KLT_SIM_BACKEND` is set to a remote backend, a grid of more than one point
