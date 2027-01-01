@@ -1,0 +1,149 @@
+{
+  "engine": "ngspice",
+  "netlist": "/workspace/work/2amlogic-sg13cmos5l-opamp-4f3c5095/.loom/worktrees/2amlogic-sg13cmos5l-opamp-4f3c5095/issue-34/sim/dc-gain/corners/mc-20270101-142834-73331cd/t-40_d.spice",
+  "models": {
+    "pdk": "ihp-sg13cmos5l"
+  },
+  "corners": {
+    "process": [
+      {
+        "name": "tt_mm",
+        "sections": [
+          {
+            "lib": "libs.tech/ngspice/models/cornerCAP.lib",
+            "section": "cap_typ"
+          },
+          {
+            "lib": "libs.tech/ngspice/models/cornerMOSlv.lib",
+            "section": "mos_tt_mismatch"
+          },
+          {
+            "lib": "libs.tech/ngspice/models/cornerRES.lib",
+            "section": "res_typ"
+          }
+        ]
+      },
+      {
+        "name": "ss_mm",
+        "sections": [
+          {
+            "lib": "libs.tech/ngspice/models/cornerCAP.lib",
+            "section": "cap_typ"
+          },
+          {
+            "lib": "libs.tech/ngspice/models/cornerMOSlv.lib",
+            "section": "mos_ss_mismatch"
+          },
+          {
+            "lib": "libs.tech/ngspice/models/cornerRES.lib",
+            "section": "res_typ"
+          }
+        ]
+      },
+      {
+        "name": "ff_mm",
+        "sections": [
+          {
+            "lib": "libs.tech/ngspice/models/cornerCAP.lib",
+            "section": "cap_typ"
+          },
+          {
+            "lib": "libs.tech/ngspice/models/cornerMOSlv.lib",
+            "section": "mos_ff_mismatch"
+          },
+          {
+            "lib": "libs.tech/ngspice/models/cornerRES.lib",
+            "section": "res_typ"
+          }
+        ]
+      }
+    ],
+    "temperature_c": [
+      -40.0
+    ]
+  },
+  "analysis": {
+    "kind": "ac",
+    "args": "lin 1 1 1"
+  },
+  "measurements": [
+    {
+      "name": "a_lo",
+      "expr": "mag(v(out_lo))"
+    },
+    {
+      "name": "fp_lo_m1",
+      "expr": "@n.xlo.xm1.nsg13_lv_nmos[vds]"
+    },
+    {
+      "name": "fp_lo_m2",
+      "expr": "@n.xlo.xm2.nsg13_lv_nmos[vds]"
+    },
+    {
+      "name": "fp_lo_m4",
+      "expr": "@n.xlo.xm4.nsg13_lv_pmos[vds]"
+    },
+    {
+      "name": "fp_lo_m9",
+      "expr": "@n.xlo.xm9.nsg13_lv_nmos[vds]"
+    },
+    {
+      "name": "a_nom",
+      "expr": "mag(v(out_nom))"
+    },
+    {
+      "name": "fp_nom_m1",
+      "expr": "@n.xnom.xm1.nsg13_lv_nmos[vds]"
+    },
+    {
+      "name": "fp_nom_m2",
+      "expr": "@n.xnom.xm2.nsg13_lv_nmos[vds]"
+    },
+    {
+      "name": "fp_nom_m4",
+      "expr": "@n.xnom.xm4.nsg13_lv_pmos[vds]"
+    },
+    {
+      "name": "fp_nom_m9",
+      "expr": "@n.xnom.xm9.nsg13_lv_nmos[vds]"
+    },
+    {
+      "name": "a_hi",
+      "expr": "mag(v(out_hi))"
+    },
+    {
+      "name": "fp_hi_m1",
+      "expr": "@n.xhi.xm1.nsg13_lv_nmos[vds]"
+    },
+    {
+      "name": "fp_hi_m2",
+      "expr": "@n.xhi.xm2.nsg13_lv_nmos[vds]"
+    },
+    {
+      "name": "fp_hi_m4",
+      "expr": "@n.xhi.xm4.nsg13_lv_pmos[vds]"
+    },
+    {
+      "name": "fp_hi_m9",
+      "expr": "@n.xhi.xm9.nsg13_lv_nmos[vds]"
+    }
+  ],
+  "options": {
+    "timeout_s": 120,
+    "threads_per_worker": 1,
+    "keep_artifacts": true,
+    "stage_model_inputs": true,
+    "osdi_preload": [
+      "/workspace/work/2amlogic-sg13cmos5l-opamp-4f3c5095/.loom/worktrees/2amlogic-sg13cmos5l-opamp-4f3c5095/issue-34/sim/build/osdi/psp103.osdi",
+      "/workspace/work/2amlogic-sg13cmos5l-opamp-4f3c5095/.loom/worktrees/2amlogic-sg13cmos5l-opamp-4f3c5095/issue-34/sim/build/osdi/psp103_nqs.osdi",
+      "/workspace/work/2amlogic-sg13cmos5l-opamp-4f3c5095/.loom/worktrees/2amlogic-sg13cmos5l-opamp-4f3c5095/issue-34/sim/build/osdi/r3_cmc.osdi",
+      "/workspace/work/2amlogic-sg13cmos5l-opamp-4f3c5095/.loom/worktrees/2amlogic-sg13cmos5l-opamp-4f3c5095/issue-34/sim/build/osdi/cap_cmomi.osdi",
+      "/workspace/work/2amlogic-sg13cmos5l-opamp-4f3c5095/.loom/worktrees/2amlogic-sg13cmos5l-opamp-4f3c5095/issue-34/sim/build/osdi/cap_cmomf.osdi"
+    ]
+  },
+  "monte_carlo": {
+    "n": 200,
+    "seed": 20261229,
+    "vary": "mismatch"
+  }
+}

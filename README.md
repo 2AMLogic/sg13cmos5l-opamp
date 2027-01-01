@@ -35,8 +35,9 @@ Design stage: schematic-sim
 **A first schematic exists and has been simulated for DC gain and rejection.**
 Nothing has been taped out or laid out as an amplifier, and the targets
 below are still drafts. The topology (folded-cascode first stage, common-source
-second stage) is [proposed, not ratified](spec/decision-records/0003-amplifier-topology.md);
-the record lists what is still open in the circuit.
+second stage) is [proposed, not ratified](spec/decision-records/0003-amplifier-topology.md).
+The [revised NMOS cascode bias](spec/decision-records/0004-nmos-cascode-bias.md)
+meets its headroom target over 45 points. Compensation remains open.
 
 The nearest existing design is
 [sg13g2-opamp](https://github.com/2AMLogic/sg13g2-opamp), a two-stage amplifier

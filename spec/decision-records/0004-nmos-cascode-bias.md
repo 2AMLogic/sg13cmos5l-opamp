@@ -56,3 +56,38 @@ Keep the dimensions of M7, M7C, M8 and M8C.
 Keep the ideal 2.5 pF and 3.5 kΩ compensation placeholders. Issue #6 is
 open and can build on this bias. With a real series resistor its check
 covers 135 points including all three resistor corners.
+
+## Verification
+
+The [45-point gain and operating-point record](../../sim/dc-gain/records/20270101-142830-73331cd.md)
+uses the target committed in `6eff102` and the circuit and bench at
+`73331cd`. At ff, 125 °C and 1.08 V, n1 rises from 222 to 406 mV and
+o1 from 298 to 399 mV. Now c7 and c8 are within 1 mV of each other
+(216 and 215 mV). Both stacks meet the +10 mV target everywhere.
+
+| Device | Old minimum (mV) | New minimum (mV) | New limiting point | New misses |
+|---|---:|---:|---|---:|
+| M7 | −10.04 | +21.42 | ff, 125 °C, 1.08 V | 0/45 |
+| M7C | −145.85 | +29.89 | ff, 125 °C, 1.08 V | 0/45 |
+| M8 | +12.70 | +21.05 | ff, 125 °C, 1.08 V | 0/45 |
+| M8C | −94.21 | +22.41 | ff, 125 °C, 1.32 V | 0/45 |
+
+Among all 18 devices, MB1 has the smallest margin (+17.45 mV at ff,
+125 °C). M3C retains at least +41.93 mV (ss, −40 °C, 1.08 V).
+Minimum gain at 1 Hz improves from 69.21 to 79.78 dB. The cost is
+0.79–3.14 µA more supply current depending on the point. The new range
+is 95.53–114.30 µA including the reference, within the draft 119.7 µA.
+
+Phase margin with the placeholders spans 49.50°–72.55°. All 15 hot
+points and ss at 27 °C with 1.08 and 1.20 V fall short of the draft
+60°. Compensation remains open.
+
+The [fresh paired mismatch run](../../sim/dc-gain/records/mc-20270101-142834-73331cd.md)
+uses 200 samples per point at tt/ss/ff, the same three temperatures and
+supplies and VCM = VDD/2. Each sample uses one operating point across
+all three AC drives. With DR-0003's mean + 3σ statistic on the linear
+magnitude ratios, the lowest CMRR changes from 55.37 to 55.28 dB and
+the lowest PSRR+ from 59.97 to 55.38 dB. Both minima occur at ss,
+−40 °C, 1.08 V. The loss of supply rejection is a tradeoff even though
+both figures clear the draft 50 dB on these 27 points. Coverage excludes
+sf, fs, common-mode excursions and a physical reference.

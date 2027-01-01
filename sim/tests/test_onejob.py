@@ -53,5 +53,27 @@ class SingleDeck(unittest.TestCase):
             self.assertIn("cannot sweep", self.refused(deck, points(1.2), tb))
 
 
+class GridResults(unittest.TestCase):
+    def test_all_points_must_pass_exactly_once_with_finite_measurements(self):
+        def read(*corners, status="pass"):
+            return onejob.parse_grid({"status": status, "corners": corners},
+                                     {("tt", 27)}, {"v"})
+
+        value = {"name": "v", "value": 0.3, "status": "pass"}
+        point = {"process": "tt", "temperature_c": 27, "status": "pass",
+                 "measurements": [value]}
+        self.assertEqual(read(point), {("tt", 27): {"v": 0.3}})
+        with self.assertRaises(SystemExit):
+            read(point, status="fail")
+        for points_in in [(), (point, point), (dict(point, status="error"),),
+                          (dict(point, process="ss"),)]:
+            with self.subTest(points=points_in), self.assertRaises(SystemExit):
+                read(*points_in)
+        for bad in [[], [value, value], [dict(value, value=None)], [dict(value, status="fail")],
+                    [dict(value, value="NaN")], [dict(value, value=float("inf"))]]:
+            with self.subTest(measurements=bad), self.assertRaises(SystemExit):
+                read(dict(point, measurements=bad))
+
+
 if __name__ == "__main__":
     unittest.main()

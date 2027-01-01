@@ -75,6 +75,14 @@ responses of different amplifiers; it is superseded by
 simulating; `mc-20261231-114329-8f62063.md` does so to correct the medians of
 `mc-20261231-060403-68e6d04.md`.
 
+For the [revised bias](../spec/decision-records/0004-nmos-cascode-bias.md),
+the [gain run](dc-gain/records/20270101-142830-73331cd.md) includes all MOS
+saturation margins and compares current and gain with the original design.
+The [paired mismatch run](dc-gain/records/mc-20270101-142834-73331cd.md)
+uses fresh samples. To repeat both, commit the regenerated netlist and
+bench first, then run `python3 dc-gain/run.py` and `python3 dc-gain/mc.py`
+from `sim/`.
+
 ## Shared workers
 
 When `KLT_SIM_BACKEND` is set to a remote backend, a grid of more than one point
