@@ -1,0 +1,407 @@
+{
+ "ac": {
+  "analysis": {
+   "kind": "ac",
+   "args": "dec 50 1 1e9"
+  },
+  "measurements": [
+   {
+    "name": "a0_db",
+    "expr": "vdb(out)[0]"
+   },
+   {
+    "name": "gbw_100k",
+    "expr": "vm(out)[250]*1e5"
+   },
+   {
+    "name": "phase_margin_deg",
+    "transfer": {
+     "num": "v(out)",
+     "den": "v(inp)",
+     "metric": "phase_margin_deg"
+    }
+   },
+   {
+    "name": "unity_crossing_hz",
+    "transfer": {
+     "num": "v(out)",
+     "den": "v(inp)",
+     "metric": "unity_crossing_hz"
+    }
+   },
+   {
+    "name": "unity_crossing_count",
+    "transfer": {
+     "num": "v(out)",
+     "den": "v(inp)",
+     "metric": "unity_crossing_count"
+    }
+   },
+   {
+    "name": "c_ref",
+    "expr": "-imag(i(vcref))[300]/(2*pi*1e+06)"
+   },
+   {
+    "name": "r_ref",
+    "expr": "1/real(0-i(vrref))[0]"
+   },
+   {
+    "name": "vds_m1",
+    "expr": "@n.xdut.xm1.nsg13_lv_nmos[vds]"
+   },
+   {
+    "name": "vdss_m1",
+    "expr": "@n.xdut.xm1.nsg13_lv_nmos[vdss]"
+   },
+   {
+    "name": "ids_m1",
+    "expr": "@n.xdut.xm1.nsg13_lv_nmos[ids]"
+   },
+   {
+    "name": "vds_m2",
+    "expr": "@n.xdut.xm2.nsg13_lv_nmos[vds]"
+   },
+   {
+    "name": "vdss_m2",
+    "expr": "@n.xdut.xm2.nsg13_lv_nmos[vdss]"
+   },
+   {
+    "name": "ids_m2",
+    "expr": "@n.xdut.xm2.nsg13_lv_nmos[ids]"
+   },
+   {
+    "name": "vds_m5",
+    "expr": "@n.xdut.xm5.nsg13_lv_nmos[vds]"
+   },
+   {
+    "name": "vdss_m5",
+    "expr": "@n.xdut.xm5.nsg13_lv_nmos[vdss]"
+   },
+   {
+    "name": "ids_m5",
+    "expr": "@n.xdut.xm5.nsg13_lv_nmos[ids]"
+   },
+   {
+    "name": "vds_m3",
+    "expr": "@n.xdut.xm3.nsg13_lv_pmos[vds]"
+   },
+   {
+    "name": "vdss_m3",
+    "expr": "@n.xdut.xm3.nsg13_lv_pmos[vdss]"
+   },
+   {
+    "name": "ids_m3",
+    "expr": "@n.xdut.xm3.nsg13_lv_pmos[ids]"
+   },
+   {
+    "name": "vds_m4",
+    "expr": "@n.xdut.xm4.nsg13_lv_pmos[vds]"
+   },
+   {
+    "name": "vdss_m4",
+    "expr": "@n.xdut.xm4.nsg13_lv_pmos[vdss]"
+   },
+   {
+    "name": "ids_m4",
+    "expr": "@n.xdut.xm4.nsg13_lv_pmos[ids]"
+   },
+   {
+    "name": "vds_m3c",
+    "expr": "@n.xdut.xm3c.nsg13_lv_pmos[vds]"
+   },
+   {
+    "name": "vdss_m3c",
+    "expr": "@n.xdut.xm3c.nsg13_lv_pmos[vdss]"
+   },
+   {
+    "name": "ids_m3c",
+    "expr": "@n.xdut.xm3c.nsg13_lv_pmos[ids]"
+   },
+   {
+    "name": "vds_m4c",
+    "expr": "@n.xdut.xm4c.nsg13_lv_pmos[vds]"
+   },
+   {
+    "name": "vdss_m4c",
+    "expr": "@n.xdut.xm4c.nsg13_lv_pmos[vdss]"
+   },
+   {
+    "name": "ids_m4c",
+    "expr": "@n.xdut.xm4c.nsg13_lv_pmos[ids]"
+   },
+   {
+    "name": "vds_m7c",
+    "expr": "@n.xdut.xm7c.nsg13_lv_nmos[vds]"
+   },
+   {
+    "name": "vdss_m7c",
+    "expr": "@n.xdut.xm7c.nsg13_lv_nmos[vdss]"
+   },
+   {
+    "name": "ids_m7c",
+    "expr": "@n.xdut.xm7c.nsg13_lv_nmos[ids]"
+   },
+   {
+    "name": "vds_m8c",
+    "expr": "@n.xdut.xm8c.nsg13_lv_nmos[vds]"
+   },
+   {
+    "name": "vdss_m8c",
+    "expr": "@n.xdut.xm8c.nsg13_lv_nmos[vdss]"
+   },
+   {
+    "name": "ids_m8c",
+    "expr": "@n.xdut.xm8c.nsg13_lv_nmos[ids]"
+   },
+   {
+    "name": "vds_m7",
+    "expr": "@n.xdut.xm7.nsg13_lv_nmos[vds]"
+   },
+   {
+    "name": "vdss_m7",
+    "expr": "@n.xdut.xm7.nsg13_lv_nmos[vdss]"
+   },
+   {
+    "name": "ids_m7",
+    "expr": "@n.xdut.xm7.nsg13_lv_nmos[ids]"
+   },
+   {
+    "name": "vds_m8",
+    "expr": "@n.xdut.xm8.nsg13_lv_nmos[vds]"
+   },
+   {
+    "name": "vdss_m8",
+    "expr": "@n.xdut.xm8.nsg13_lv_nmos[vdss]"
+   },
+   {
+    "name": "ids_m8",
+    "expr": "@n.xdut.xm8.nsg13_lv_nmos[ids]"
+   },
+   {
+    "name": "vds_m10",
+    "expr": "@n.xdut.xm10.nsg13_lv_pmos[vds]"
+   },
+   {
+    "name": "vdss_m10",
+    "expr": "@n.xdut.xm10.nsg13_lv_pmos[vdss]"
+   },
+   {
+    "name": "ids_m10",
+    "expr": "@n.xdut.xm10.nsg13_lv_pmos[ids]"
+   },
+   {
+    "name": "vds_m9",
+    "expr": "@n.xdut.xm9.nsg13_lv_nmos[vds]"
+   },
+   {
+    "name": "vdss_m9",
+    "expr": "@n.xdut.xm9.nsg13_lv_nmos[vdss]"
+   },
+   {
+    "name": "ids_m9",
+    "expr": "@n.xdut.xm9.nsg13_lv_nmos[ids]"
+   },
+   {
+    "name": "vds_mb1",
+    "expr": "@n.xdut.xmb1.nsg13_lv_nmos[vds]"
+   },
+   {
+    "name": "vdss_mb1",
+    "expr": "@n.xdut.xmb1.nsg13_lv_nmos[vdss]"
+   },
+   {
+    "name": "ids_mb1",
+    "expr": "@n.xdut.xmb1.nsg13_lv_nmos[ids]"
+   },
+   {
+    "name": "vds_mb2",
+    "expr": "@n.xdut.xmb2.nsg13_lv_nmos[vds]"
+   },
+   {
+    "name": "vdss_mb2",
+    "expr": "@n.xdut.xmb2.nsg13_lv_nmos[vdss]"
+   },
+   {
+    "name": "ids_mb2",
+    "expr": "@n.xdut.xmb2.nsg13_lv_nmos[ids]"
+   },
+   {
+    "name": "vds_mbp",
+    "expr": "@n.xdut.xmbp.nsg13_lv_pmos[vds]"
+   },
+   {
+    "name": "vdss_mbp",
+    "expr": "@n.xdut.xmbp.nsg13_lv_pmos[vdss]"
+   },
+   {
+    "name": "ids_mbp",
+    "expr": "@n.xdut.xmbp.nsg13_lv_pmos[ids]"
+   },
+   {
+    "name": "vds_mb3",
+    "expr": "@n.xdut.xmb3.nsg13_lv_nmos[vds]"
+   },
+   {
+    "name": "vdss_mb3",
+    "expr": "@n.xdut.xmb3.nsg13_lv_nmos[vdss]"
+   },
+   {
+    "name": "ids_mb3",
+    "expr": "@n.xdut.xmb3.nsg13_lv_nmos[ids]"
+   },
+   {
+    "name": "vds_mbpc",
+    "expr": "@n.xdut.xmbpc.nsg13_lv_pmos[vds]"
+   },
+   {
+    "name": "vdss_mbpc",
+    "expr": "@n.xdut.xmbpc.nsg13_lv_pmos[vdss]"
+   },
+   {
+    "name": "ids_mbpc",
+    "expr": "@n.xdut.xmbpc.nsg13_lv_pmos[ids]"
+   }
+  ]
+ },
+ "follower": {
+  "analysis": {
+   "kind": "ac",
+   "args": "dec 50 1 1e9",
+   "passes": [
+    {
+     "name": "voltage",
+     "alter": [
+      {
+       "target": "Vinj",
+       "value": 1
+      },
+      {
+       "target": "Iinj",
+       "value": 0
+      }
+     ]
+    },
+    {
+     "name": "current",
+     "alter": [
+      {
+       "target": "Vinj",
+       "value": 0
+      },
+      {
+       "target": "Iinj",
+       "value": 1
+      }
+     ]
+    }
+   ]
+  },
+  "measurements": [
+   {
+    "name": "phase_margin_deg",
+    "tian": {
+     "voltage_pass": "voltage",
+     "current_pass": "current",
+     "series_injection": {
+      "load_node": "inn",
+      "source": "vinj"
+     },
+     "metric": "phase_margin_deg"
+    }
+   },
+   {
+    "name": "unity_crossing_hz",
+    "tian": {
+     "voltage_pass": "voltage",
+     "current_pass": "current",
+     "series_injection": {
+      "load_node": "inn",
+      "source": "vinj"
+     },
+     "metric": "unity_crossing_hz"
+    }
+   },
+   {
+    "name": "unity_crossing_count",
+    "tian": {
+     "voltage_pass": "voltage",
+     "current_pass": "current",
+     "series_injection": {
+      "load_node": "inn",
+      "source": "vinj"
+     },
+     "metric": "unity_crossing_count"
+    }
+   }
+  ]
+ },
+ "slew": {
+  "analysis": {
+   "kind": "tran",
+   "args": "1n 3.2u 0 1n"
+  },
+  "measurements": [
+   {
+    "name": "t_rise",
+    "spice": ".meas tran t_rise trig v(oc) val=-0.15 rise=1 targ v(oc) val=0.15 rise=1"
+   },
+   {
+    "name": "t_fall",
+    "spice": ".meas tran t_fall trig v(oc) val=0.15 fall=1 targ v(oc) val=-0.15 fall=2"
+   },
+   {
+    "name": "t_rise_in",
+    "spice": ".meas tran t_rise_in trig v(oc) val=-0.075 rise=1 targ v(oc) val=0.075 rise=1"
+   },
+   {
+    "name": "t_fall_in",
+    "spice": ".meas tran t_fall_in trig v(oc) val=0.075 fall=1 targ v(oc) val=-0.075 fall=2"
+   }
+  ]
+ },
+ "step": {
+  "analysis": {
+   "kind": "tran",
+   "args": "0.5n 3.2u 0 0.5n",
+   "linearize": true
+  },
+  "measurements": [
+   {
+    "name": "v_lo0",
+    "expr": "v(oc)[400]"
+   },
+   {
+    "name": "v_hi",
+    "expr": "v(oc)[3400]"
+   },
+   {
+    "name": "v_lo1",
+    "expr": "v(oc)[6400]"
+   },
+   {
+    "name": "v_max",
+    "expr": "vecmax(v(oc))"
+   },
+   {
+    "name": "v_min",
+    "expr": "vecmin(v(oc))"
+   },
+   {
+    "name": "t_out_rise",
+    "expr": "vecmax(time*(abs(v(oc)-v_hi) gt 0.001)*(time le 1.7e-06))"
+   },
+   {
+    "name": "t_out_fall",
+    "expr": "vecmax(time*(abs(v(oc)-v_lo1) gt 0.001))"
+   },
+   {
+    "name": "v_hi_early",
+    "expr": "v(oc)[3200]"
+   },
+   {
+    "name": "v_lo1_early",
+    "expr": "v(oc)[6200]"
+   }
+  ]
+ }
+}

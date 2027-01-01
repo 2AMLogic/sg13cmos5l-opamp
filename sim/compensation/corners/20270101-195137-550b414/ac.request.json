@@ -1,0 +1,548 @@
+{
+ "engine": "ngspice",
+ "netlist": "ac.spice",
+ "models": {
+  "pdk": "ihp-sg13cmos5l"
+ },
+ "corners": {
+  "process": [
+   {
+    "name": "tt_typ",
+    "sections": [
+     {
+      "lib": "libs.tech/ngspice/models/cornerCAP.lib",
+      "section": "cap_typ"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerMOSlv.lib",
+      "section": "mos_tt"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerRES.lib",
+      "section": "res_typ"
+     }
+    ]
+   },
+   {
+    "name": "tt_bcs",
+    "sections": [
+     {
+      "lib": "libs.tech/ngspice/models/cornerCAP.lib",
+      "section": "cap_typ"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerMOSlv.lib",
+      "section": "mos_tt"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerRES.lib",
+      "section": "res_bcs"
+     }
+    ]
+   },
+   {
+    "name": "tt_wcs",
+    "sections": [
+     {
+      "lib": "libs.tech/ngspice/models/cornerCAP.lib",
+      "section": "cap_typ"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerMOSlv.lib",
+      "section": "mos_tt"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerRES.lib",
+      "section": "res_wcs"
+     }
+    ]
+   },
+   {
+    "name": "ss_typ",
+    "sections": [
+     {
+      "lib": "libs.tech/ngspice/models/cornerCAP.lib",
+      "section": "cap_typ"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerMOSlv.lib",
+      "section": "mos_ss"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerRES.lib",
+      "section": "res_typ"
+     }
+    ]
+   },
+   {
+    "name": "ss_bcs",
+    "sections": [
+     {
+      "lib": "libs.tech/ngspice/models/cornerCAP.lib",
+      "section": "cap_typ"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerMOSlv.lib",
+      "section": "mos_ss"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerRES.lib",
+      "section": "res_bcs"
+     }
+    ]
+   },
+   {
+    "name": "ss_wcs",
+    "sections": [
+     {
+      "lib": "libs.tech/ngspice/models/cornerCAP.lib",
+      "section": "cap_typ"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerMOSlv.lib",
+      "section": "mos_ss"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerRES.lib",
+      "section": "res_wcs"
+     }
+    ]
+   },
+   {
+    "name": "ff_typ",
+    "sections": [
+     {
+      "lib": "libs.tech/ngspice/models/cornerCAP.lib",
+      "section": "cap_typ"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerMOSlv.lib",
+      "section": "mos_ff"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerRES.lib",
+      "section": "res_typ"
+     }
+    ]
+   },
+   {
+    "name": "ff_bcs",
+    "sections": [
+     {
+      "lib": "libs.tech/ngspice/models/cornerCAP.lib",
+      "section": "cap_typ"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerMOSlv.lib",
+      "section": "mos_ff"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerRES.lib",
+      "section": "res_bcs"
+     }
+    ]
+   },
+   {
+    "name": "ff_wcs",
+    "sections": [
+     {
+      "lib": "libs.tech/ngspice/models/cornerCAP.lib",
+      "section": "cap_typ"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerMOSlv.lib",
+      "section": "mos_ff"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerRES.lib",
+      "section": "res_wcs"
+     }
+    ]
+   },
+   {
+    "name": "sf_typ",
+    "sections": [
+     {
+      "lib": "libs.tech/ngspice/models/cornerCAP.lib",
+      "section": "cap_typ"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerMOSlv.lib",
+      "section": "mos_sf"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerRES.lib",
+      "section": "res_typ"
+     }
+    ]
+   },
+   {
+    "name": "sf_bcs",
+    "sections": [
+     {
+      "lib": "libs.tech/ngspice/models/cornerCAP.lib",
+      "section": "cap_typ"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerMOSlv.lib",
+      "section": "mos_sf"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerRES.lib",
+      "section": "res_bcs"
+     }
+    ]
+   },
+   {
+    "name": "sf_wcs",
+    "sections": [
+     {
+      "lib": "libs.tech/ngspice/models/cornerCAP.lib",
+      "section": "cap_typ"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerMOSlv.lib",
+      "section": "mos_sf"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerRES.lib",
+      "section": "res_wcs"
+     }
+    ]
+   },
+   {
+    "name": "fs_typ",
+    "sections": [
+     {
+      "lib": "libs.tech/ngspice/models/cornerCAP.lib",
+      "section": "cap_typ"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerMOSlv.lib",
+      "section": "mos_fs"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerRES.lib",
+      "section": "res_typ"
+     }
+    ]
+   },
+   {
+    "name": "fs_bcs",
+    "sections": [
+     {
+      "lib": "libs.tech/ngspice/models/cornerCAP.lib",
+      "section": "cap_typ"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerMOSlv.lib",
+      "section": "mos_fs"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerRES.lib",
+      "section": "res_bcs"
+     }
+    ]
+   },
+   {
+    "name": "fs_wcs",
+    "sections": [
+     {
+      "lib": "libs.tech/ngspice/models/cornerCAP.lib",
+      "section": "cap_typ"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerMOSlv.lib",
+      "section": "mos_fs"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerRES.lib",
+      "section": "res_wcs"
+     }
+    ]
+   }
+  ],
+  "supply_v": {
+   "vdd": [
+    1.08,
+    1.2,
+    1.32
+   ]
+  },
+  "temperature_c": [
+   -40,
+   27,
+   125
+  ],
+  "params": {
+   "ccscale": [
+    0.8,
+    1.0,
+    1.2
+   ]
+  }
+ },
+ "analysis": {
+  "kind": "ac",
+  "args": "dec 50 1 1e9"
+ },
+ "measurements": [
+  {
+   "name": "a0_db",
+   "expr": "vdb(out)[0]"
+  },
+  {
+   "name": "gbw_100k",
+   "expr": "vm(out)[250]*1e5"
+  },
+  {
+   "name": "ugf",
+   "spice": ".meas ac ugf when vdb(out)=0 fall=1"
+  },
+  {
+   "name": "ugf_last",
+   "spice": ".meas ac ugf_last when vdb(out)=0 fall=last"
+  },
+  {
+   "name": "ph_ugf",
+   "spice": ".meas ac ph_ugf find vp(out) when vdb(out)=0 fall=1"
+  },
+  {
+   "name": "c_ref",
+   "expr": "-imag(i(vcref))[300]/(2*pi*1e+06)"
+  },
+  {
+   "name": "r_ref",
+   "expr": "1/real(0-i(vrref))[0]"
+  },
+  {
+   "name": "vds_m1",
+   "expr": "@n.xdut.xm1.nsg13_lv_nmos[vds]"
+  },
+  {
+   "name": "vdss_m1",
+   "expr": "@n.xdut.xm1.nsg13_lv_nmos[vdss]"
+  },
+  {
+   "name": "ids_m1",
+   "expr": "@n.xdut.xm1.nsg13_lv_nmos[ids]"
+  },
+  {
+   "name": "vds_m2",
+   "expr": "@n.xdut.xm2.nsg13_lv_nmos[vds]"
+  },
+  {
+   "name": "vdss_m2",
+   "expr": "@n.xdut.xm2.nsg13_lv_nmos[vdss]"
+  },
+  {
+   "name": "ids_m2",
+   "expr": "@n.xdut.xm2.nsg13_lv_nmos[ids]"
+  },
+  {
+   "name": "vds_m5",
+   "expr": "@n.xdut.xm5.nsg13_lv_nmos[vds]"
+  },
+  {
+   "name": "vdss_m5",
+   "expr": "@n.xdut.xm5.nsg13_lv_nmos[vdss]"
+  },
+  {
+   "name": "ids_m5",
+   "expr": "@n.xdut.xm5.nsg13_lv_nmos[ids]"
+  },
+  {
+   "name": "vds_m3",
+   "expr": "@n.xdut.xm3.nsg13_lv_pmos[vds]"
+  },
+  {
+   "name": "vdss_m3",
+   "expr": "@n.xdut.xm3.nsg13_lv_pmos[vdss]"
+  },
+  {
+   "name": "ids_m3",
+   "expr": "@n.xdut.xm3.nsg13_lv_pmos[ids]"
+  },
+  {
+   "name": "vds_m4",
+   "expr": "@n.xdut.xm4.nsg13_lv_pmos[vds]"
+  },
+  {
+   "name": "vdss_m4",
+   "expr": "@n.xdut.xm4.nsg13_lv_pmos[vdss]"
+  },
+  {
+   "name": "ids_m4",
+   "expr": "@n.xdut.xm4.nsg13_lv_pmos[ids]"
+  },
+  {
+   "name": "vds_m3c",
+   "expr": "@n.xdut.xm3c.nsg13_lv_pmos[vds]"
+  },
+  {
+   "name": "vdss_m3c",
+   "expr": "@n.xdut.xm3c.nsg13_lv_pmos[vdss]"
+  },
+  {
+   "name": "ids_m3c",
+   "expr": "@n.xdut.xm3c.nsg13_lv_pmos[ids]"
+  },
+  {
+   "name": "vds_m4c",
+   "expr": "@n.xdut.xm4c.nsg13_lv_pmos[vds]"
+  },
+  {
+   "name": "vdss_m4c",
+   "expr": "@n.xdut.xm4c.nsg13_lv_pmos[vdss]"
+  },
+  {
+   "name": "ids_m4c",
+   "expr": "@n.xdut.xm4c.nsg13_lv_pmos[ids]"
+  },
+  {
+   "name": "vds_m7c",
+   "expr": "@n.xdut.xm7c.nsg13_lv_nmos[vds]"
+  },
+  {
+   "name": "vdss_m7c",
+   "expr": "@n.xdut.xm7c.nsg13_lv_nmos[vdss]"
+  },
+  {
+   "name": "ids_m7c",
+   "expr": "@n.xdut.xm7c.nsg13_lv_nmos[ids]"
+  },
+  {
+   "name": "vds_m8c",
+   "expr": "@n.xdut.xm8c.nsg13_lv_nmos[vds]"
+  },
+  {
+   "name": "vdss_m8c",
+   "expr": "@n.xdut.xm8c.nsg13_lv_nmos[vdss]"
+  },
+  {
+   "name": "ids_m8c",
+   "expr": "@n.xdut.xm8c.nsg13_lv_nmos[ids]"
+  },
+  {
+   "name": "vds_m7",
+   "expr": "@n.xdut.xm7.nsg13_lv_nmos[vds]"
+  },
+  {
+   "name": "vdss_m7",
+   "expr": "@n.xdut.xm7.nsg13_lv_nmos[vdss]"
+  },
+  {
+   "name": "ids_m7",
+   "expr": "@n.xdut.xm7.nsg13_lv_nmos[ids]"
+  },
+  {
+   "name": "vds_m8",
+   "expr": "@n.xdut.xm8.nsg13_lv_nmos[vds]"
+  },
+  {
+   "name": "vdss_m8",
+   "expr": "@n.xdut.xm8.nsg13_lv_nmos[vdss]"
+  },
+  {
+   "name": "ids_m8",
+   "expr": "@n.xdut.xm8.nsg13_lv_nmos[ids]"
+  },
+  {
+   "name": "vds_m10",
+   "expr": "@n.xdut.xm10.nsg13_lv_pmos[vds]"
+  },
+  {
+   "name": "vdss_m10",
+   "expr": "@n.xdut.xm10.nsg13_lv_pmos[vdss]"
+  },
+  {
+   "name": "ids_m10",
+   "expr": "@n.xdut.xm10.nsg13_lv_pmos[ids]"
+  },
+  {
+   "name": "vds_m9",
+   "expr": "@n.xdut.xm9.nsg13_lv_nmos[vds]"
+  },
+  {
+   "name": "vdss_m9",
+   "expr": "@n.xdut.xm9.nsg13_lv_nmos[vdss]"
+  },
+  {
+   "name": "ids_m9",
+   "expr": "@n.xdut.xm9.nsg13_lv_nmos[ids]"
+  },
+  {
+   "name": "vds_mb1",
+   "expr": "@n.xdut.xmb1.nsg13_lv_nmos[vds]"
+  },
+  {
+   "name": "vdss_mb1",
+   "expr": "@n.xdut.xmb1.nsg13_lv_nmos[vdss]"
+  },
+  {
+   "name": "ids_mb1",
+   "expr": "@n.xdut.xmb1.nsg13_lv_nmos[ids]"
+  },
+  {
+   "name": "vds_mb2",
+   "expr": "@n.xdut.xmb2.nsg13_lv_nmos[vds]"
+  },
+  {
+   "name": "vdss_mb2",
+   "expr": "@n.xdut.xmb2.nsg13_lv_nmos[vdss]"
+  },
+  {
+   "name": "ids_mb2",
+   "expr": "@n.xdut.xmb2.nsg13_lv_nmos[ids]"
+  },
+  {
+   "name": "vds_mbp",
+   "expr": "@n.xdut.xmbp.nsg13_lv_pmos[vds]"
+  },
+  {
+   "name": "vdss_mbp",
+   "expr": "@n.xdut.xmbp.nsg13_lv_pmos[vdss]"
+  },
+  {
+   "name": "ids_mbp",
+   "expr": "@n.xdut.xmbp.nsg13_lv_pmos[ids]"
+  },
+  {
+   "name": "vds_mb3",
+   "expr": "@n.xdut.xmb3.nsg13_lv_nmos[vds]"
+  },
+  {
+   "name": "vdss_mb3",
+   "expr": "@n.xdut.xmb3.nsg13_lv_nmos[vdss]"
+  },
+  {
+   "name": "ids_mb3",
+   "expr": "@n.xdut.xmb3.nsg13_lv_nmos[ids]"
+  },
+  {
+   "name": "vds_mbpc",
+   "expr": "@n.xdut.xmbpc.nsg13_lv_pmos[vds]"
+  },
+  {
+   "name": "vdss_mbpc",
+   "expr": "@n.xdut.xmbpc.nsg13_lv_pmos[vdss]"
+  },
+  {
+   "name": "ids_mbpc",
+   "expr": "@n.xdut.xmbpc.nsg13_lv_pmos[ids]"
+  }
+ ],
+ "options": {
+  "timeout_s": 20,
+  "threads_per_worker": 1,
+  "keep_artifacts": false,
+  "stage_model_inputs": true,
+  "osdi_preload": [
+   "/home/ubuntu/GitHub/sg13cmos5l-opamp/.loom/worktrees/issue-6/sim/build/osdi/psp103.osdi",
+   "/home/ubuntu/GitHub/sg13cmos5l-opamp/.loom/worktrees/issue-6/sim/build/osdi/psp103_nqs.osdi",
+   "/home/ubuntu/GitHub/sg13cmos5l-opamp/.loom/worktrees/issue-6/sim/build/osdi/r3_cmc.osdi",
+   "/home/ubuntu/GitHub/sg13cmos5l-opamp/.loom/worktrees/issue-6/sim/build/osdi/cap_cmomi.osdi",
+   "/home/ubuntu/GitHub/sg13cmos5l-opamp/.loom/worktrees/issue-6/sim/build/osdi/cap_cmomf.osdi"
+  ]
+ }
+}
