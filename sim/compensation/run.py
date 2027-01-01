@@ -33,6 +33,7 @@ sys.path.insert(0, str(HERE))
 
 import bench  # noqa: E402
 from harness.pdk import find_pdk  # noqa: E402
+from harness.report import format_record_id  # noqa: E402
 
 KINDS = tuple(bench.ANALYSES)
 FIRST_RUN = "20270101-195137-550b414"  # predates the follower measurement
@@ -644,18 +645,32 @@ def report(record_id: str, rows: list[dict] | None = None) -> None:
         raise SystemExit(1)
 
 
+def write_record(record_id: str, lines: list[str]) -> None:
+    with (HERE / "records" / f"{record_id}.md").open("x", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
+
+
 def reanalyze(data_id: str) -> None:
     """A new record from the measurements of ``data_id``. The netlist and
     decks must still be the ones that run used."""
     out = HERE / "corners" / data_id
     checked_bench(out)
     commit = git("rev-parse", "--short", "HEAD")
-    record_id = f"{dt.datetime.now(dt.timezone.utc):%Y%m%d-%H%M%S}-{commit}"
     headers = {k: json.loads((out / f"{k}.envelope.json").read_text()) for k in KINDS}
     tie = json.loads((out / "tie-check.json").read_text())
     rows = rows_of(load(data_id))
-    lines = record(record_id, rows, tie, headers, find_pdk(HERE.parent), commit, out, data_id)
-    (HERE / "records" / f"{record_id}.md").write_text("\n".join(lines) + "\n")
+    pdk = find_pdk(HERE.parent)
+    # Reanalysis has no new corners bundle to reserve the second-resolution
+    # ID. Reserve the Markdown file itself, advancing one second on collision.
+    when = dt.datetime.now(dt.timezone.utc)
+    while True:
+        record_id = format_record_id(commit, when)
+        lines = record(record_id, rows, tie, headers, pdk, commit, out, data_id)
+        try:
+            write_record(record_id, lines)
+            break
+        except FileExistsError:
+            when += dt.timedelta(seconds=1)
     print(record_id)
     report(data_id, rows)
 
@@ -669,7 +684,7 @@ def main() -> None:
     pdk = find_pdk(HERE.parent)
     pdk.check_osdi()
     commit = git("rev-parse", "--short", "HEAD")
-    record_id = f"{dt.datetime.now(dt.timezone.utc):%Y%m%d-%H%M%S}-{commit}"
+    record_id = format_record_id(commit, dt.datetime.now(dt.timezone.utc))
     out = HERE / "corners" / record_id
     work = HERE / "_build" / record_id
     tie = tie_check(pdk, work)
@@ -701,8 +716,7 @@ def main() -> None:
     (out / "tie-check.json").write_text(json.dumps(tie, indent=1) + "\n")
     rows = rows_of(parsed)
     (HERE / "records").mkdir(exist_ok=True)
-    (HERE / "records" / f"{record_id}.md").write_text(
-        "\n".join(record(record_id, rows, tie, headers, pdk, commit, out)) + "\n")
+    write_record(record_id, record(record_id, rows, tie, headers, pdk, commit, out))
     report(record_id, rows)
 
 

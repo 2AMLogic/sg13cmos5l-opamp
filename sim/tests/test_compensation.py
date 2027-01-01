@@ -346,6 +346,23 @@ class Runner(unittest.TestCase):
 
     KEY = ("ss", "bcs", 1.08, 125.0, 0.8)
 
+    def test_same_second_reanalysis_preserves_an_existing_failure_record(self):
+        now = RUN.dt.datetime(2027, 1, 1, 12, 0, 0, tzinfo=RUN.dt.timezone.utc)
+        with (tempfile.TemporaryDirectory() as tmp, mock.patch.object(RUN, "HERE", Path(tmp)),
+              mock.patch.object(RUN.dt, "datetime") as clock,
+              mock.patch.object(RUN, "git", side_effect=lambda cmd, *args: "" if cmd == "status" else "abc"),
+              mock.patch.object(RUN, "find_pdk", return_value=mock.Mock(revision="f7b")),
+              contextlib.redirect_stdout(io.StringIO())):
+            clock.now.return_value = now
+            (Path(tmp) / "corners").symlink_to(COMPENSATION / "corners", target_is_directory=True)
+            records = Path(tmp) / "records"
+            records.mkdir()
+            prior = records / "20270101-120000-abc.md"
+            prior.write_text("failed point")
+            RUN.reanalyze(SIZING_RUN)
+            self.assertEqual(prior.read_text(), "failed point")
+            self.assertIn(SIZING_RUN, (records / "20270101-120001-abc.md").read_text())
+
     def run_grid(self, points, *, invalid):
         def submit(kind, pdk, work):
             work.mkdir(parents=True, exist_ok=True)
