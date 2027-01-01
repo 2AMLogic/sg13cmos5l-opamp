@@ -33,6 +33,7 @@ def ac(pm_deg=70.0, ugf=1e7, **over):
     return {**m, **over}
 
 
+FOLLOWER = {"phase_margin_deg": 68, "unity_crossing_hz": 9e6, "unity_crossing_count": 1}
 SLEW = {"t_rise": 30e-9, "t_fall": 25e-9, "t_rise_in": 15e-9, "t_fall_in": 12.5e-9}
 STEP = {"v_lo0": -0.05, "v_hi": 0.05, "v_lo1": -0.05, "v_max": 0.052, "v_min": -0.051,
         "t_out_rise": 0.25e-6, "t_out_fall": 1.76e-6, "v_hi_early": 0.05, "v_lo1_early": -0.05}
@@ -41,7 +42,7 @@ STEP = {"v_lo0": -0.05, "v_hi": 0.05, "v_lo1": -0.05, "v_max": 0.052, "v_min": -
 def parsed(ac_by_key=None, drop=()):
     """Every point good, except ``drop`` = {(kind, key): reason}."""
     out = {}
-    for kind, values in (("ac", None), ("slew", SLEW), ("step", STEP)):
+    for kind, values in (("ac", None), ("follower", FOLLOWER), ("slew", SLEW), ("step", STEP)):
         good = {k: (values or (ac_by_key or {}).get(k) or ac()) for k in BENCH.keys()
                 if (kind, k) not in drop}
         out[kind] = {"good": good, "bad": {k: r for (kd, k), r in dict(drop).items() if kd == kind}}
@@ -100,6 +101,24 @@ class Decks(unittest.TestCase):
         self.assertEqual(BENCH.index(BENCH.STEP_T1), 400)
         with self.assertRaises(SystemExit):
             BENCH.index(0.25e-9)
+
+    def test_follower_load_and_injection_polarities(self):
+        ac, follower = (BENCH.decks()[k] for k in ("ac", "follower"))
+        self.assertIn("Lfb out inn 1g", ac)
+        self.assertIn("Cfb inn 0 1", ac)
+        self.assertIn("CL out 0 2e-12", follower)
+        self.assertIn("Xdut vdd 0 inn mid out ib opamp_fc", follower)
+        self.assertIn("Vinj out inn dc 0 ac 1", follower)
+        self.assertIn("Iinj 0 inn dc 0 ac 0", follower)
+        self.assertFalse(any(line.startswith(("Lfb", "Cfb")) for line in follower))
+        req = BENCH.request("follower", "follower.spice", Path("/osdi"))
+        passes = {p["name"]: {a["target"]: a["value"] for a in p["alter"]}
+                  for p in req["analysis"]["passes"]}
+        for m in req["measurements"]:
+            t = m["tian"]
+            self.assertEqual(t["series_injection"], {"load_node": "inn", "source": "vinj"})
+            self.assertEqual(passes[t["voltage_pass"]], {"Vinj": 1, "Iinj": 0})
+            self.assertEqual(passes[t["current_pass"]], {"Vinj": 0, "Iinj": 1})
 
 
 class TieCheck(unittest.TestCase):
@@ -206,6 +225,18 @@ class Results(unittest.TestCase):
         p["step"]["good"][self.KEY] = drifting
         self.assertEqual(sum(bool(r["failed"]) for r in RUN.rows_of(p)), 1)
 
+    def test_follower_is_checked_independently_before_rounding(self):
+        for change in ({"phase_margin_deg": 64.999}, {"unity_crossing_count": 2}):
+            p = parsed()
+            p["follower"]["good"][self.KEY] = {**FOLLOWER, **change}
+            checks = RUN.summary(RUN.rows_of(p))["checks"]
+            self.assertTrue(checks["pm"]["met"])
+            self.assertFalse(checks["follower_pm"]["met"])
+            self.assertEqual([r["key"] for r in checks["follower_pm"]["misses"]], [self.KEY])
+        s = RUN.summary(RUN.rows_of(parsed(drop={("follower", self.KEY): "missing"})))
+        self.assertEqual(s["failed"], 1)
+        self.assertFalse(s["checks"]["follower_pm"]["met"])
+
     def test_step_rows_are_the_worst_margin_of_the_grid_and_of_each_resistor_corner(self):
         worst = {("tt", "typ", 1.2, 27.0, 1.0): ac(pm_deg=66), self.KEY: ac(pm_deg=61),
                  ("ff", "wcs", 1.32, -40.0, 1.2): ac(pm_deg=67)}
@@ -223,8 +254,12 @@ class Results(unittest.TestCase):
         tie = {"body_node": "0", "control_body_node": "xdut.sub!"}
         pdk = mock.Mock(revision="f7b")
         with mock.patch.object(RUN, "sha", return_value="0" * 64):
-            text = "\n".join(RUN.record("id", RUN.rows_of(p), tie, {k: {} for k in RUN.KINDS},
+            headers = {k: {} for k in RUN.KINDS}
+            headers["step"] = {"environment": {"batch_reuse": {"reused": True}}}
+            text = "\n".join(RUN.record("id", RUN.rows_of(p), tie, headers,
                                         pdk, "abc", Path(".")))
+        self.assertEqual(text.count("Reused a previously completed job"), 1)
+        self.assertIn("| 61.00 | 68.00 | +7.00 |", text)
         self.assertIn("**1 point(s) failed to produce a result", text)
         self.assertIn("| Phase margin | ≥ 65° (draft 60° + 5° reserve, DR-0005) | 61.00 °", text)
         self.assertIn("**UNMET**", text)

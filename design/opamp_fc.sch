@@ -195,8 +195,8 @@ C {devices/lab_pin.sym} 740 110 0 0 {name=l51 sig_type=std_logic lab=vss}
 C {devices/lab_pin.sym} 740 80 0 0 {name=l52 sig_type=std_logic lab=vss}
 C {sg13cmos5l_pr/cap_cmomi.sym} 880 -80 0 0 {name=Cc
 model=cap_cmomi
-w=52u
-l=52u
+w=49u
+l=49u
 mmin=1
 mmax=4
 feed=double
@@ -209,7 +209,7 @@ C {devices/lab_pin.sym} 880 -110 0 0 {name=l53 sig_type=std_logic lab=zc}
 C {devices/lab_pin.sym} 880 -50 0 0 {name=l54 sig_type=std_logic lab=out}
 C {sg13cmos5l_pr/rppd.sym} 880 -180 0 0 {name=Rz
 w=1u
-l=27u
+l=28u
 model=rppd
 body=vss
 spiceprefix=X

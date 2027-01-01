@@ -3,7 +3,7 @@
 
     cd sim
     python3 compensation/bench.py     # (re)write the decks from design/netlist
-    python3 compensation/run.py       # tie check, three klt sim requests, record
+    python3 compensation/run.py       # tie check, four klt sim requests, record
 
 ``run.py --report <id>`` prints the summary of a stored run again from
 ``corners/<id>/measurements.json.gz``. ``run.py --reanalyze <id>`` writes a new
@@ -34,7 +34,8 @@ sys.path.insert(0, str(HERE))
 import bench  # noqa: E402
 from harness.pdk import find_pdk  # noqa: E402
 
-KINDS = ("ac", "slew", "step")
+KINDS = tuple(bench.ANALYSES)
+FIRST_RUN = "20270101-195137-550b414"  # predates the follower measurement
 CAPACITY_WAIT_S = 600
 #: A saturated fleet refuses a launch after the capacity wait; ask again.
 ATTEMPTS = 6
@@ -146,17 +147,24 @@ def tie_check(pdk, work: Path) -> dict:
 
 # ---------------------------------------------------------------------- fleet
 
-def submit(kind: str, pdk, work: Path) -> dict:
+def submit(kind: str, pdk, work: Path, *, lines=None, corners=None) -> dict:
     """The envelope of one request. The deck and request are written to
-    ``work``; nothing reaches ``corners/`` until all three requests have
+    ``work``; nothing reaches ``corners/`` until all requests have
     returned. A job that already finished with the same inputs is collected
     instead of launched again (``--reuse-matching``), so a run that lost one
-    request to capacity does not repeat the other two."""
+    request to capacity does not repeat the others."""
     work.mkdir(parents=True, exist_ok=True)
     deck = work / f"{kind}.spice"
-    deck.write_text((bench.TB / f"{kind}.spice").read_text())
+    deck.write_text((bench.TB / deck.name).read_text() if lines is None else "\n".join(lines) + "\n")
     request = work / f"{kind}.request.json"
-    request.write_text(json.dumps(bench.request(kind, deck.name, pdk.osdi_dir), indent=1) + "\n")
+    # The archived request and working copy are the same depth below sim/.
+    osdi = pdk.osdi_dir
+    if osdi.is_relative_to(HERE.parent):
+        osdi = Path(os.path.relpath(osdi, work))
+    spec = bench.request(kind, deck.name, osdi)
+    if corners is not None:
+        spec["corners"] = corners
+    request.write_text(json.dumps(spec, indent=1) + "\n")
     batch = os.environ.get("KLT_SIM_BACKEND", "local") == "batch"
     env = {**os.environ, "PDK_ROOT": str(pdk.path.parent), "PDK": pdk.variant}
     for attempt in range(ATTEMPTS):
@@ -172,7 +180,7 @@ def submit(kind: str, pdk, work: Path) -> dict:
                              f"{proc.stderr[-2000:]}")
         if not refused:
             return envelope
-        print(f"{kind}: attempt {attempt + 1}: {refused}", flush=True)
+        print(f"{kind}: attempt {attempt + 1}: {refused}", file=sys.stderr, flush=True)
         # A refused job stays queued and keeps its reservation; cancel it
         # before asking again.
         for job in sorted(set(re.findall(r"--cancel (klt-sim-[0-9a-f]+)", proc.stderr))):
@@ -203,14 +211,15 @@ def point_key(corner: dict) -> tuple:
             float(params.get("ccscale", math.nan)))
 
 
-def parse(envelope: dict, names: list[str]) -> dict:
+def parse(envelope: dict, names: list[str], *, wanted=None, key_of=point_key) -> dict:
     """``{key: measurements}`` for the points that passed with every finite
     measurement, and ``{key: reason}`` for the rest of the grid. A point the
     request did not ask for, or one reported twice, is refused outright."""
-    wanted = set(bench.keys())
+    if wanted is None:
+        wanted = set(bench.keys())
     good, bad = {}, {}
     for corner in envelope.get("corners") or []:
-        key = point_key(corner)
+        key = key_of(corner)
         if key not in wanted or key in good or key in bad:
             raise SystemExit(f"unrequested or repeated point {key}")
         values = {m["name"]: m.get("value") for m in corner.get("measurements") or []
@@ -254,6 +263,11 @@ def derive_slew(m: dict) -> dict:
     return {"sr_rise": rise, "sr_fall": fall, "sr": min(rise, fall), "sr_inner": inner}
 
 
+def derive_follower(m: dict) -> dict:
+    return {"follower_pm": m["phase_margin_deg"], "follower_ugf": m["unity_crossing_hz"] / 1e6,
+            "follower_one_crossing": m["unity_crossing_count"] == 1}
+
+
 def derive_step(m: dict) -> dict:
     up, down = m["v_hi"] - m["v_lo0"], m["v_hi"] - m["v_lo1"]
     return {
@@ -266,7 +280,7 @@ def derive_step(m: dict) -> dict:
     }
 
 
-DERIVE = {"ac": derive_ac, "slew": derive_slew, "step": derive_step}
+DERIVE = {"ac": derive_ac, "follower": derive_follower, "slew": derive_slew, "step": derive_step}
 
 
 def rows_of(parsed: dict) -> list[dict]:
@@ -274,7 +288,7 @@ def rows_of(parsed: dict) -> list[dict]:
     rows = []
     for key in bench.keys():
         row = dict(zip(("mos", "res", "vdd", "temp", "scale"), key), key=key, failed=[])
-        for kind in KINDS:
+        for kind in parsed:
             values = parsed[kind]["good"].get(key)
             if values is None:
                 row["failed"].append(f"{kind}: {parsed[kind]['bad'][key]}")
@@ -282,6 +296,8 @@ def rows_of(parsed: dict) -> list[dict]:
                 row.update(DERIVE[kind](values))
         if "pm" in row and not row["one_crossing"]:
             row["failed"].append("ac: the gain crosses 0 dB more than once")
+        if "follower_pm" in row and not row["follower_one_crossing"]:
+            row["failed"].append("follower: expected exactly one 0 dB crossing")
         if "drift" in row and row["drift"] > SETTLED_SLOPE:
             row["failed"].append("step: the output is still moving at the end of the window")
         rows.append(row)
@@ -309,6 +325,8 @@ CHECKS = (
     ("Unity-gain frequency", "ugf", DRAFT_GBW_MHZ, "min", "MHz", "draft ≥ 4.74 MHz"),
     ("Phase margin", "pm", PM_TARGET_DEG, "min", "°",
      f"≥ {PM_TARGET_DEG:g}° (draft 60° + {PM_RESERVE_DEG:g}° reserve, DR-0005)"),
+    ("Follower phase margin", "follower_pm", PM_TARGET_DEG, "min", "°",
+     f"≥ {PM_TARGET_DEG:g}° (including the input load)"),
     ("Slew rate, slower edge", "sr", DRAFT_SLEW_V_US, "min", "V/µs", "draft ≥ 7.51 V/µs"),
 )
 
@@ -318,15 +336,17 @@ def step_ok(row: dict) -> bool:
             and max(row["ts_rise"], row["ts_fall"]) <= SETTLE_LIMIT_S)
 
 
-def step_points(rows: list[dict]) -> list[tuple[str, dict]]:
+def step_points(rows: list[dict], key: str = "pm") -> list[tuple[str, dict]]:
     """The points the issue names: the worst phase margin of the grid, and the
     worst of each resistor corner."""
-    good = [r for r in rows if "pm" in r]
-    picked = [("worst phase margin of the grid", min(good, key=lambda r: r["pm"]))] if good else []
+    good = [r for r in rows if key in r]
+    bench_name = "AC" if key == "pm" else "follower"
+    label = f"worst {bench_name} phase margin"
+    picked = [(f"{label} of the grid", min(good, key=lambda r: r[key]))] if good else []
     for res in bench.RES:
         sub = [r for r in good if r["res"] == res]
         if sub:
-            picked.append((f"worst phase margin at `res_{res}`", min(sub, key=lambda r: r["pm"])))
+            picked.append((f"{label} at `res_{res}`", min(sub, key=lambda r: r[key])))
     return picked
 
 
@@ -353,7 +373,8 @@ def summary(rows: list[dict]) -> dict:
     for name, key, limit, _, unit, label in CHECKS:
         have = [r for r in rows if key in r]
         low = min(have, key=lambda r: r[key]) if have else None
-        misses = [r for r in have if r[key] < limit]
+        crossing = {"pm": "one_crossing", "follower_pm": "follower_one_crossing"}.get(key)
+        misses = [r for r in have if r[key] < limit or (crossing and not r[crossing])]
         out["checks"][key] = {"name": name, "unit": unit, "label": label, "limit": limit,
                               "worst": low, "best": max(have, key=lambda r: r[key]) if have else None,
                               "misses": misses,
@@ -372,8 +393,6 @@ def record(record_id: str, rows: list[dict], tie: dict, headers: dict, pdk, comm
     data_id = data_id or record_id
     cc, rz = bench.compensation()
     failed = [r for r in rows if r["failed"]]
-    nominal = [r for r in rows if "c" in r and r["scale"] == 1.0 and r["res"] == "typ"
-               and r["temp"] == 27.0]
     lines = [
         f"# Compensation of `opamp_fc`: record {record_id}", "",
         "Characterisation for issue #6. Limits marked **draft** are the "
@@ -389,12 +408,13 @@ def record(record_id: str, rows: list[dict], tie: dict, headers: dict, pdk, comm
         f"1.08/1.20/1.32 V × capacitor at 0.80/1.00/1.20 of its model value. "
         + (f"**{len(failed)} point(s) failed to produce a result and count as failures.**"
            if failed else "Every point converged and returned every measurement."), "",
-        "| Quantity | Limit | Worst | At (MOS / resistor / °C / VDD / Cc scale) | Misses | Limit |",
+        "| Quantity | Limit | Worst | At (MOS / resistor / °C / VDD / Cc scale) | Misses | Result |",
         "|---|---|---|---|---|---|",
     ]
     for key, c in s["checks"].items():
         w = c["worst"]
-        lines.append(f"| {c['name']} | {c['label']} | "
+        name = c["name"].replace("|", r"\|")
+        lines.append(f"| {name} | {c['label']} | "
                      + (f"{w[key]:.2f} {c['unit']} | {at(w)}" if w else "no result | —")
                      + f" | {len(c['misses']) + len([r for r in rows if key not in r])}/{len(rows)}"
                      f" | {verdict(c['met'])} |")
@@ -406,21 +426,25 @@ def record(record_id: str, rows: list[dict], tie: dict, headers: dict, pdk, comm
         f"{bench.STEP_V * 1e3:g} mV step about VDD/2, both directions. Limits from DR-0005: "
         f"overshoot ≤ {OVERSHOOT_LIMIT:.0%} of the step, and inside ±{bench.SETTLE_BAND:.0%} "
         f"of the step for good within {SETTLE_LIMIT_S * 1e9:g} ns of the input edge. "
-        "The step ran at all 405 points; the rows the issue asks for are listed first.", "",
-        "| Point | MOS | Resistor | °C | VDD (V) | Cc scale | PM ° | Overshoot ↑ % | Overshoot ↓ % "
+        "The table compares the two phase margins at the same points. "
+        "Δ is follower minus AC-grounded.", "",
+        "| Point | MOS | Resistor | °C | VDD (V) | Cc scale | AC ° | Follower ° | Δ ° | Overshoot ↑ % | Overshoot ↓ % "
         "| Settle ↑ ns | Settle ↓ ns | Limits |",
-        "|---|---|---|---|---|---|---|---|---|---|---|---|",
+        "|---" * 14 + "|",
     ]
 
     def step_row(label: str, r: dict) -> str:
+        ac, follower = r.get("pm", math.nan), r.get("follower_pm", math.nan)
+        start = f"| {label} | {where(r)} | {ac:.2f} | {follower:.2f} | {follower - ac:+.2f} |"
         if "os_rise" not in r:
-            return f"| {label} | {where(r)} | {r.get('pm', math.nan):.2f} | no result |||| **UNMET** |"
-        return (f"| {label} | {where(r)} | {r.get('pm', math.nan):.2f} | {100 * r['os_rise']:.2f} | "
+            return f"{start} no result |||| **UNMET** |"
+        return (f"{start} {100 * r['os_rise']:.2f} | "
                 f"{100 * r['os_fall']:.2f} | {1e9 * r['ts_rise']:.1f} | {1e9 * r['ts_fall']:.1f} | "
                 f"{verdict(step_ok(r))} |")
 
-    for label, r in step_points(rows):
-        lines.append(step_row(label, r))
+    for key in ("pm", "follower_pm"):
+        for label, r in step_points(rows, key):
+            lines.append(step_row(label, r))
     stepped = [r for r in rows if "os_rise" in r]
     if stepped:
         lines.append(step_row("largest overshoot of the grid",
@@ -463,6 +487,10 @@ def record(record_id: str, rows: list[dict], tie: dict, headers: dict, pdk, comm
         "to AC ground**, VCM = VDD/2, CL = 2 pF, no resistive load, 10 µA external bias. "
         "`ac dec 50` from 1 Hz to 1 GHz. DC gain is |A| at 1 Hz. Unity-gain frequency and phase "
         "are read at the first 0 dB crossing; a second crossing below 1 GHz fails the point.",
+        "- Follower loop gain includes the input gate load isolated by the 1 GH inductor "
+        "in the AC bench. With the non-inverting input at VDD/2, klt's `tian` measurement "
+        "injects 1 V from out to inn and 1 A from ground into inn in separate AC passes. "
+        "Both benches must have one unity crossing and at least 65° before rounding.",
         "- Gain-bandwidth is reported twice: |A| × f at 100 kHz, on the −20 dB/decade slope, "
         "and the unity-gain frequency. They differ because the series resistor puts a zero "
         "near the crossing. The draft row is checked against both.",
@@ -495,8 +523,8 @@ def record(record_id: str, rows: list[dict], tie: dict, headers: dict, pdk, comm
 
     # Worst point of each resistor corner and capacitor scale.
     lines += ["## Worst point of each resistor corner and capacitor scale", "",
-              "| Resistor | Cc scale | PM min ° | at MOS / °C / VDD | UGF min–max MHz | "
-              "|A|·f min MHz | Slew min V/µs | at MOS / °C / VDD | Overshoot max % | Settle max ns |",
+              "| Resistor | Cc scale | AC PM min ° | at MOS / °C / VDD | AC UGF min–max MHz | "
+              r"\|A\|·f min MHz | Slew min V/µs | at MOS / °C / VDD | Overshoot max % | Settle max ns |",
               "|---|---|---|---|---|---|---|---|---|---|"]
     for res in bench.RES:
         for sc in bench.SCALES:
@@ -524,15 +552,17 @@ def record(record_id: str, rows: list[dict], tie: dict, headers: dict, pdk, comm
 
     # Every point.
     lines += ["## All points", "",
-              "| MOS | Resistor | °C | VDD (V) | Cc scale | Gain dB | |A|·f MHz | UGF MHz | PM ° | "
+              r"| MOS | Resistor | °C | VDD (V) | Cc scale | Gain dB | \|A\|·f MHz | AC UGF MHz | AC PM ° | "
+              "Follower UGF MHz | Follower PM ° | "
               "SR↑ V/µs | SR↓ V/µs | OS↑ % | OS↓ % | Settle↑ ns | Settle↓ ns |",
-              "|---" * 15 + "|"]
+              "|---" * 17 + "|"]
     for r in rows:
         if r["failed"]:
-            lines.append(f"| {where(r)} | **FAILED**: {'; '.join(r['failed'])} ||||||||||")
+            lines.append(f"| {where(r)} | **FAILED**: {'; '.join(r['failed'])} ||||||||||||")
             continue
         lines.append(
             f"| {where(r)} | {r['a0']:.2f} | {r['gbw']:.2f} | {r['ugf']:.2f} | {r['pm']:.2f} | "
+            f"{r['follower_ugf']:.2f} | {r['follower_pm']:.2f} | "
             f"{r['sr_rise']:.2f} | {r['sr_fall']:.2f} | {100 * r['os_rise']:.2f} | "
             f"{100 * r['os_fall']:.2f} | {1e9 * r['ts_rise']:.1f} | {1e9 * r['ts_fall']:.1f} |")
     lines += [
@@ -544,6 +574,8 @@ def record(record_id: str, rows: list[dict], tie: dict, headers: dict, pdk, comm
           f"[request](../corners/{data_id}/{kind}.request.json), klt job "
           f"`{((headers[kind].get('environment') or {}).get('remote') or {}).get('job_id', 'local')}`, "
           f"[envelope](../corners/{data_id}/{kind}.envelope.json) with library and OSDI hashes."
+          + (" Reused a previously completed job with matching inputs."
+             if headers[kind].get("environment", {}).get("batch_reuse", {}).get("reused") else "")
           for kind in KINDS),
         f"- [Measurements](../corners/{data_id}/measurements.json.gz) "
         f"sha256 `{sha(out / 'measurements.json.gz')}`.",
@@ -561,13 +593,15 @@ def load(record_id: str) -> dict:
     by_name = {store_key(k): k for k in bench.keys()}
     return {kind: {"good": {by_name[n]: v for n, v in raw[kind]["good"].items()},
                    "bad": {by_name[n]: v for n, v in raw[kind]["bad"].items()}}
-            for kind in KINDS}
+            for kind in (("ac", "slew", "step") if record_id == FIRST_RUN else KINDS)}
 
 
 def report(record_id: str) -> None:
     s = summary(rows_of(load(record_id)))
     print(record_id, "failed points:", s["failed"])
     for key, c in s["checks"].items():
+        if key == "follower_pm" and record_id == FIRST_RUN:
+            continue
         w = c["worst"]
         print(f"  {c['name']}: worst {w[key]:.3f} {c['unit']} at {w['key']}, "
               f"{len(c['misses'])} below {c['limit']}" if w else f"  {c['name']}: no result")
@@ -608,7 +642,7 @@ def main() -> None:
     tie = tie_check(pdk, work)
     print("tie check:", tie, flush=True)
     names = {kind: [m["name"] for m in ms] for kind, ms in bench.measurements().items()}
-    # Three clients that wait on the fleet; nothing is simulated on this host.
+    # Each request uses the configured klt backend.
     with ThreadPoolExecutor(max_workers=len(KINDS)) as pool:
         envelopes = dict(zip(KINDS, pool.map(lambda k: submit(k, pdk, work), KINDS)))
     refused = {k: read_reply(json.dumps(e), "")[1] for k, e in envelopes.items()}

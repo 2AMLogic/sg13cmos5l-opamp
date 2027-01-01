@@ -251,6 +251,78 @@
    }
   ]
  },
+ "follower": {
+  "analysis": {
+   "kind": "ac",
+   "args": "dec 50 1 1e9",
+   "passes": [
+    {
+     "name": "voltage",
+     "alter": [
+      {
+       "target": "Vinj",
+       "value": 1
+      },
+      {
+       "target": "Iinj",
+       "value": 0
+      }
+     ]
+    },
+    {
+     "name": "current",
+     "alter": [
+      {
+       "target": "Vinj",
+       "value": 0
+      },
+      {
+       "target": "Iinj",
+       "value": 1
+      }
+     ]
+    }
+   ]
+  },
+  "measurements": [
+   {
+    "name": "phase_margin_deg",
+    "tian": {
+     "voltage_pass": "voltage",
+     "current_pass": "current",
+     "series_injection": {
+      "load_node": "inn",
+      "source": "vinj"
+     },
+     "metric": "phase_margin_deg"
+    }
+   },
+   {
+    "name": "unity_crossing_hz",
+    "tian": {
+     "voltage_pass": "voltage",
+     "current_pass": "current",
+     "series_injection": {
+      "load_node": "inn",
+      "source": "vinj"
+     },
+     "metric": "unity_crossing_hz"
+    }
+   },
+   {
+    "name": "unity_crossing_count",
+    "tian": {
+     "voltage_pass": "voltage",
+     "current_pass": "current",
+     "series_injection": {
+      "load_node": "inn",
+      "source": "vinj"
+     },
+     "metric": "unity_crossing_count"
+    }
+   }
+  ]
+ },
  "slew": {
   "analysis": {
    "kind": "tran",
