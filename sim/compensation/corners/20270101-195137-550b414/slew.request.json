@@ -1,0 +1,320 @@
+{
+ "engine": "ngspice",
+ "netlist": "slew.spice",
+ "models": {
+  "pdk": "ihp-sg13cmos5l"
+ },
+ "corners": {
+  "process": [
+   {
+    "name": "tt_typ",
+    "sections": [
+     {
+      "lib": "libs.tech/ngspice/models/cornerCAP.lib",
+      "section": "cap_typ"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerMOSlv.lib",
+      "section": "mos_tt"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerRES.lib",
+      "section": "res_typ"
+     }
+    ]
+   },
+   {
+    "name": "tt_bcs",
+    "sections": [
+     {
+      "lib": "libs.tech/ngspice/models/cornerCAP.lib",
+      "section": "cap_typ"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerMOSlv.lib",
+      "section": "mos_tt"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerRES.lib",
+      "section": "res_bcs"
+     }
+    ]
+   },
+   {
+    "name": "tt_wcs",
+    "sections": [
+     {
+      "lib": "libs.tech/ngspice/models/cornerCAP.lib",
+      "section": "cap_typ"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerMOSlv.lib",
+      "section": "mos_tt"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerRES.lib",
+      "section": "res_wcs"
+     }
+    ]
+   },
+   {
+    "name": "ss_typ",
+    "sections": [
+     {
+      "lib": "libs.tech/ngspice/models/cornerCAP.lib",
+      "section": "cap_typ"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerMOSlv.lib",
+      "section": "mos_ss"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerRES.lib",
+      "section": "res_typ"
+     }
+    ]
+   },
+   {
+    "name": "ss_bcs",
+    "sections": [
+     {
+      "lib": "libs.tech/ngspice/models/cornerCAP.lib",
+      "section": "cap_typ"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerMOSlv.lib",
+      "section": "mos_ss"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerRES.lib",
+      "section": "res_bcs"
+     }
+    ]
+   },
+   {
+    "name": "ss_wcs",
+    "sections": [
+     {
+      "lib": "libs.tech/ngspice/models/cornerCAP.lib",
+      "section": "cap_typ"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerMOSlv.lib",
+      "section": "mos_ss"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerRES.lib",
+      "section": "res_wcs"
+     }
+    ]
+   },
+   {
+    "name": "ff_typ",
+    "sections": [
+     {
+      "lib": "libs.tech/ngspice/models/cornerCAP.lib",
+      "section": "cap_typ"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerMOSlv.lib",
+      "section": "mos_ff"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerRES.lib",
+      "section": "res_typ"
+     }
+    ]
+   },
+   {
+    "name": "ff_bcs",
+    "sections": [
+     {
+      "lib": "libs.tech/ngspice/models/cornerCAP.lib",
+      "section": "cap_typ"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerMOSlv.lib",
+      "section": "mos_ff"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerRES.lib",
+      "section": "res_bcs"
+     }
+    ]
+   },
+   {
+    "name": "ff_wcs",
+    "sections": [
+     {
+      "lib": "libs.tech/ngspice/models/cornerCAP.lib",
+      "section": "cap_typ"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerMOSlv.lib",
+      "section": "mos_ff"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerRES.lib",
+      "section": "res_wcs"
+     }
+    ]
+   },
+   {
+    "name": "sf_typ",
+    "sections": [
+     {
+      "lib": "libs.tech/ngspice/models/cornerCAP.lib",
+      "section": "cap_typ"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerMOSlv.lib",
+      "section": "mos_sf"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerRES.lib",
+      "section": "res_typ"
+     }
+    ]
+   },
+   {
+    "name": "sf_bcs",
+    "sections": [
+     {
+      "lib": "libs.tech/ngspice/models/cornerCAP.lib",
+      "section": "cap_typ"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerMOSlv.lib",
+      "section": "mos_sf"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerRES.lib",
+      "section": "res_bcs"
+     }
+    ]
+   },
+   {
+    "name": "sf_wcs",
+    "sections": [
+     {
+      "lib": "libs.tech/ngspice/models/cornerCAP.lib",
+      "section": "cap_typ"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerMOSlv.lib",
+      "section": "mos_sf"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerRES.lib",
+      "section": "res_wcs"
+     }
+    ]
+   },
+   {
+    "name": "fs_typ",
+    "sections": [
+     {
+      "lib": "libs.tech/ngspice/models/cornerCAP.lib",
+      "section": "cap_typ"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerMOSlv.lib",
+      "section": "mos_fs"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerRES.lib",
+      "section": "res_typ"
+     }
+    ]
+   },
+   {
+    "name": "fs_bcs",
+    "sections": [
+     {
+      "lib": "libs.tech/ngspice/models/cornerCAP.lib",
+      "section": "cap_typ"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerMOSlv.lib",
+      "section": "mos_fs"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerRES.lib",
+      "section": "res_bcs"
+     }
+    ]
+   },
+   {
+    "name": "fs_wcs",
+    "sections": [
+     {
+      "lib": "libs.tech/ngspice/models/cornerCAP.lib",
+      "section": "cap_typ"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerMOSlv.lib",
+      "section": "mos_fs"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerRES.lib",
+      "section": "res_wcs"
+     }
+    ]
+   }
+  ],
+  "supply_v": {
+   "vdd": [
+    1.08,
+    1.2,
+    1.32
+   ]
+  },
+  "temperature_c": [
+   -40,
+   27,
+   125
+  ],
+  "params": {
+   "ccscale": [
+    0.8,
+    1.0,
+    1.2
+   ]
+  }
+ },
+ "analysis": {
+  "kind": "tran",
+  "args": "1n 3.2u 0 1n"
+ },
+ "measurements": [
+  {
+   "name": "t_rise",
+   "spice": ".meas tran t_rise trig v(oc) val=-0.15 rise=1 targ v(oc) val=0.15 rise=1"
+  },
+  {
+   "name": "t_fall",
+   "spice": ".meas tran t_fall trig v(oc) val=0.15 fall=1 targ v(oc) val=-0.15 fall=2"
+  },
+  {
+   "name": "t_rise_in",
+   "spice": ".meas tran t_rise_in trig v(oc) val=-0.075 rise=1 targ v(oc) val=0.075 rise=1"
+  },
+  {
+   "name": "t_fall_in",
+   "spice": ".meas tran t_fall_in trig v(oc) val=0.075 fall=1 targ v(oc) val=-0.075 fall=2"
+  }
+ ],
+ "options": {
+  "timeout_s": 30,
+  "threads_per_worker": 1,
+  "keep_artifacts": false,
+  "stage_model_inputs": true,
+  "osdi_preload": [
+   "/home/ubuntu/GitHub/sg13cmos5l-opamp/.loom/worktrees/issue-6/sim/build/osdi/psp103.osdi",
+   "/home/ubuntu/GitHub/sg13cmos5l-opamp/.loom/worktrees/issue-6/sim/build/osdi/psp103_nqs.osdi",
+   "/home/ubuntu/GitHub/sg13cmos5l-opamp/.loom/worktrees/issue-6/sim/build/osdi/r3_cmc.osdi",
+   "/home/ubuntu/GitHub/sg13cmos5l-opamp/.loom/worktrees/issue-6/sim/build/osdi/cap_cmomi.osdi",
+   "/home/ubuntu/GitHub/sg13cmos5l-opamp/.loom/worktrees/issue-6/sim/build/osdi/cap_cmomf.osdi"
+  ]
+ }
+}
