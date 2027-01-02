@@ -3,13 +3,15 @@
     cd sim && python3 -m unittest discover -s tests
 """
 
+import json
 import os
+import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-from harness.fleet import _submit, parse_mc_envelope
+from harness.fleet import _submit, parse_mc_envelope, run_mc
 
 
 def row(index, status="pass", value=1.0):
@@ -18,6 +20,24 @@ def row(index, status="pass", value=1.0):
 
 
 class MonteCarloEnvelope(unittest.TestCase):
+    def test_archived_request_resolves_local_files_relative_to_itself(self):
+        sim = Path(__file__).resolve().parents[1]
+        model = sim / "build" / "osdi" / "psp103.osdi"
+        with tempfile.TemporaryDirectory() as tmp:
+            archive = Path(tmp) / "archive"
+            tb = SimpleNamespace(name="test", nominal_supply_v=1.2, params={}, options=(),
+                                 analyses=["op"], measure={"v": "v(out)"},
+                                 include_path=archive / "deck.spice")
+            point = SimpleNamespace(corner=SimpleNamespace(name="tt_mm", sections=()),
+                                    temp_c=27, vdd=1.2)
+            pdk = SimpleNamespace(variant="test", design_include=None, osdi_files=[model])
+            with mock.patch("harness.fleet._submit", return_value={"corners": [row(0)]}):
+                run_mc(tb, pdk, [point], 1, 42, Path(tmp) / "work", archive, "trial")
+            request = json.loads((archive / "trial.request.json").read_text())
+            self.assertEqual(request["netlist"], "trial.spice")
+            self.assertEqual(request["options"]["osdi_preload"], [os.path.relpath(model, archive)])
+            self.assertIn('.include "deck.spice"', (archive / "trial.spice").read_text())
+
     def test_wait_for_capacity_only_on_batch(self):
         pdk = SimpleNamespace(path=Path("pdk/test"), variant="test")
         for env, explicit, wait in [("local", None, False), ("batch", None, True),

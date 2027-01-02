@@ -172,7 +172,7 @@ def main() -> None:
 
     lines = [
         f"# Open-loop DC gain of `opamp_fc`: record {record_id}", "",
-        "Characterisation for issue #34 against the [README](../../../README.md) "
+        "DR-0004 headroom check and characterisation against the [README](../../../README.md) "
         "**draft** gain target.", "",
         "## Result", "",
         f"**Worst DC gain over {len(rows)} points: {worst['a0']:.2f} dB** at "

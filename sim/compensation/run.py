@@ -36,6 +36,7 @@ from harness.pdk import find_pdk  # noqa: E402
 from harness.report import format_record_id  # noqa: E402
 
 KINDS = tuple(bench.ANALYSES)
+NAMES = {kind: [m["name"] for m in ms] for kind, ms in bench.measurements().items()}
 FIRST_RUN = "20270101-195137-550b414"  # predates the follower measurement
 LEGACY_AC = (FIRST_RUN, "20270101-205622-9c720c6")
 LEGACY_NOTE = ("The original AC measurement used wrapped phase and compared only falling "
@@ -219,6 +220,11 @@ def point_key(corner: dict) -> tuple:
             float(params.get("ccscale", math.nan)))
 
 
+def missing_values(values: dict, names: list[str]) -> list[str]:
+    return [n for n in names if type(values.get(n)) not in (int, float)
+            or not math.isfinite(values[n])]
+
+
 def parse(envelope: dict, names: list[str], *, wanted=None, key_of=point_key) -> dict:
     """``{key: measurements}`` for the points that passed with every finite
     measurement, and ``{key: reason}`` for the rest of the grid. A point the
@@ -232,8 +238,7 @@ def parse(envelope: dict, names: list[str], *, wanted=None, key_of=point_key) ->
             raise SystemExit(f"unrequested or repeated point {key}")
         values = {m["name"]: m.get("value") for m in corner.get("measurements") or []
                   if m.get("status") == "pass"}
-        missing = [n for n in names if not isinstance(values.get(n), (int, float))
-                   or not math.isfinite(values[n])]
+        missing = missing_values(values, names)
         if corner.get("status") != "pass" or missing:
             codes = sorted({d.get("code", "?") for d in corner.get("diagnostics") or []
                             if d.get("severity") != "info"})
@@ -299,6 +304,12 @@ DERIVE = {"ac": derive_ac, "follower": derive_follower, "slew": derive_slew, "st
 
 def derive(kind: str, values: dict) -> dict:
     """Apply the same validity checks to the sizing screen and the grid."""
+    # --report and --reanalyze read stored timings without going through
+    # parse(). A NaN on either edge can otherwise disappear inside min().
+    if kind != "ac" or "legacy_loop" not in values:
+        missing = missing_values(values, NAMES[kind])
+        if missing:
+            raise ValueError(f"missing or nonfinite: {', '.join(missing)}")
     result = DERIVE[kind](values)
     if not result.get("one_crossing", True) or not result.get("follower_one_crossing", True):
         raise ValueError("expected exactly one 0 dB crossing")
@@ -417,7 +428,7 @@ def record(record_id: str, rows: list[dict], tie: dict, headers: dict, pdk, comm
     failed = [r for r in rows if r["failed"]]
     lines = [
         f"# Compensation of `opamp_fc`: record {record_id}", "",
-        "Characterisation for issue #6. Limits marked **draft** are the "
+        "Compensation and slew checks for issues #6 and #37. Limits marked **draft** are the "
         "[README](../../../README.md) rows; no specification is ratified (issue #1). "
         "The reserve, the overshoot limit and the settling band are those of "
         "[DR-0005](../../../spec/decision-records/0005-compensation.md), committed before "
@@ -689,7 +700,6 @@ def main() -> None:
     work = HERE / "_build" / record_id
     tie = tie_check(pdk, work)
     print("tie check:", tie, flush=True)
-    names = {kind: [m["name"] for m in ms] for kind, ms in bench.measurements().items()}
     # Each request uses the configured klt backend.
     with ThreadPoolExecutor(max_workers=len(KINDS)) as pool:
         envelopes = dict(zip(KINDS, pool.map(lambda k: submit(k, pdk, work), KINDS)))
@@ -704,7 +714,7 @@ def main() -> None:
     for kind in KINDS:
         for name in (f"{kind}.spice", f"{kind}.request.json"):
             (out / name).write_text((work / name).read_text())
-        parsed[kind] = parse(envelopes[kind], names[kind])
+        parsed[kind] = parse(envelopes[kind], NAMES[kind])
         headers[kind] = {k: v for k, v in envelopes[kind].items()
                          if k not in ("corners", "measurements", "coverage")}
         (out / f"{kind}.envelope.json").write_text(json.dumps(headers[kind], indent=1) + "\n")

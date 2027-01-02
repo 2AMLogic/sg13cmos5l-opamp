@@ -79,9 +79,12 @@ For the [revised bias](../spec/decision-records/0004-nmos-cascode-bias.md),
 the [gain run](dc-gain/records/20270101-142830-73331cd.md) includes all MOS
 saturation margins and compares current and gain with the original design.
 The [paired mismatch run](dc-gain/records/mc-20270101-142834-73331cd.md)
-uses fresh samples. To repeat both, commit the regenerated netlist and
-bench first, then run `python3 dc-gain/run.py` and `python3 dc-gain/mc.py`
-from `sim/`.
+uses fresh samples. These records predate the smaller input pair. For the
+current schematic see the [45-point headroom run](dc-gain/records/20270101-233209-28e14bf.md)
+and [paired mismatch run](dc-gain/records/mc-20270101-233219-28e14bf.md).
+To repeat both, commit the regenerated netlist and bench first, then run
+`python3 dc-gain/run.py` and `KLT_SIM_MAX_WORKERS=1 python3 dc-gain/mc.py`
+from `sim/`. The nine mismatch jobs run concurrently.
 
 ## Compensation
 
@@ -92,23 +95,27 @@ corners × 3 supplies × 3 temperatures × the capacitor at 0.80 / 1.00 / 1.20 o
 its model value. The limits are in
 [DR-0005](../spec/decision-records/0005-compensation.md).
 
-The [49 µm run](compensation/records/20270101-214034-1627ead.md) used
+The [49 µm baseline](compensation/records/20270101-214034-1627ead.md) and
+[38 µm slew revision](compensation/records/20270101-233203-28e14bf.md) used
 ngspice 47 and `klt` commit `e529ab2cdb5c` with `KLT_SIM_BACKEND=local-parallel`
-and `KLT_SIM_MAX_WORKERS=3`. The archived requests use paths relative to
-the request file for the OSDI objects built by `sim/tools/build-osdi.sh`.
+and `KLT_SIM_MAX_WORKERS=3`. The compensation and revised mismatch requests
+use paths relative to the request file for the OSDI objects built by
+`sim/tools/build-osdi.sh`.
 
 ```bash
 cd sim
 python3 compensation/bench.py     # decks from design/netlist; commit them
-python3 compensation/screen.py    # optional sizing screen, prints CSV
+python3 compensation/screen.py    # original sizing screen on the archived circuit
+python3 compensation/screen.py --slew   # compare input pairs, prints CSV
 python3 compensation/run.py       # tie check, four klt sim requests, record
 python3 compensation/run.py --report <id>      # summary from stored data
 python3 compensation/run.py --reanalyze <id>   # new record from stored data
 ```
 
-- The sizing screen compares 40 pairs from DR-0005 at two phase-margin
-  corners and one slew corner. A failure at either margin corner eliminates
-  a pair. The single slew result is an upper bound on the grid minimum.
+- The original screen compares 40 Cc/Rz pairs from DR-0005. `--slew` tests
+  six pairs on both the 49 µm run's transistor sizing and the current
+  testbench. In both screens, `eligible` means both margins pass at two
+  corners. The single slew result bounds the grid minimum from above.
 - In `ac`, the 1 GH feedback inductor isolates the inverting input from
   the output at AC. The `transfer` measurement of `v(out)/v(inp)` uses
   continuous phase at the first falling unity crossing and counts crossings

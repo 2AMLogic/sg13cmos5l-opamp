@@ -11,8 +11,8 @@ v {xschem version=3.4.8RC file_version=1.3
 *
 * Cc is cap_cmomi (DR-0002): c0 = PLUS towards the first stage, c1 = MINUS on
 * out. Rz is rppd with its body on vss, not on the symbol's default sub!
-* (DR-0005). Transistor sizes are first-pass values for DC gain; not verified
-* for noise, swing, offset or any mismatch row.}
+* (DR-0005). M1/M2, Cc and Rz resized together for slew and phase margin
+* (issue #37). Noise, swing and offset still need verification.}
 G {}
 K {}
 V {}
@@ -25,9 +25,9 @@ C {devices/iopin.sym} -600 -180 0 0 {name=p3 lab=inp}
 C {devices/iopin.sym} -600 -140 0 0 {name=p4 lab=out}
 C {devices/iopin.sym} -600 -100 0 0 {name=p5 lab=ibias}
 C {sg13cmos5l_pr/sg13_lv_nmos.sym} 0 0 0 0 {name=M1
-l=1.04u
-w=60u
-ng=6
+l=2.08u
+w=15u
+ng=2
 m=1
 mm_ok=1
 model=sg13_lv_nmos
@@ -38,9 +38,9 @@ C {devices/lab_pin.sym} -20 0 0 0 {name=l2 sig_type=std_logic lab=inn}
 C {devices/lab_pin.sym} 20 30 0 0 {name=l3 sig_type=std_logic lab=tail}
 C {devices/lab_pin.sym} 20 0 0 0 {name=l4 sig_type=std_logic lab=vss}
 C {sg13cmos5l_pr/sg13_lv_nmos.sym} 160 0 0 0 {name=M2
-l=1.04u
-w=60u
-ng=6
+l=2.08u
+w=15u
+ng=2
 m=1
 mm_ok=1
 model=sg13_lv_nmos
@@ -195,8 +195,8 @@ C {devices/lab_pin.sym} 740 110 0 0 {name=l51 sig_type=std_logic lab=vss}
 C {devices/lab_pin.sym} 740 80 0 0 {name=l52 sig_type=std_logic lab=vss}
 C {sg13cmos5l_pr/cap_cmomi.sym} 880 -80 0 0 {name=Cc
 model=cap_cmomi
-w=49u
-l=49u
+w=38u
+l=38u
 mmin=1
 mmax=4
 feed=double
@@ -209,7 +209,7 @@ C {devices/lab_pin.sym} 880 -110 0 0 {name=l53 sig_type=std_logic lab=zc}
 C {devices/lab_pin.sym} 880 -50 0 0 {name=l54 sig_type=std_logic lab=out}
 C {sg13cmos5l_pr/rppd.sym} 880 -180 0 0 {name=Rz
 w=1u
-l=28u
+l=37.5u
 model=rppd
 body=vss
 spiceprefix=X

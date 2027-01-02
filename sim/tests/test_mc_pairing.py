@@ -70,15 +70,31 @@ class Pairing(unittest.TestCase):
             self.assertAlmostEqual(worst, published, places=2)
 
     def test_revised_bias_has_200_paired_samples_at_each_point(self):
-        record = "mc-20270101-142834-73331cd"
-        raw = json.loads(gzip.decompress(
-            (DC_GAIN / "corners" / record / "samples.json.gz").read_bytes()))
-        self.assertEqual(set(raw), {f"{p}@{t}" for p in ("tt", "ss", "ff") for t in (-40, 27, 125)})
-        data = {key: self.mc.pair(runs) for key, runs in raw.items()}
-        self.assertEqual({len(rows) for rows in data.values()}, {200})
-        _, _, (cmrr, psrr) = self.mc.summarize(data)
-        self.assertAlmostEqual(cmrr, 55.28, places=2)
-        self.assertAlmostEqual(psrr, 55.38, places=2)
+        for record, cm, ps in (("mc-20270101-142834-73331cd", 55.28, 55.38),
+                               ("mc-20270101-233219-28e14bf", 51.18, 51.49)):
+            with self.subTest(record=record):
+                raw = json.loads(gzip.decompress(
+                    (DC_GAIN / "corners" / record / "samples.json.gz").read_bytes()))
+                self.assertEqual(set(raw), {f"{p}@{t}" for p in ("tt", "ss", "ff")
+                                            for t in (-40, 27, 125)})
+                data = {key: self.mc.pair(runs) for key, runs in raw.items()}
+                self.assertEqual({len(rows) for rows in data.values()}, {200})
+                _, _, (cmrr, psrr) = self.mc.summarize(data)
+                self.assertAlmostEqual(cmrr, cm, places=2)
+                self.assertAlmostEqual(psrr, ps, places=2)
+
+    def test_mismatch_requests_replay_the_resized_pair_from_the_archive(self):
+        archive = DC_GAIN / "corners" / "mc-20270101-233219-28e14bf"
+        for e in self.mc.RESPONSE:
+            deck = archive / f"deck_{e}.spice"
+            self.assertEqual(deck.read_text().splitlines(), self.mc.deck(e))
+            for t in self.mc.TEMPS:
+                request = json.loads((archive / f"t{t:g}_{e}.request.json").read_text())
+                wrapper = archive / request["netlist"]
+                self.assertEqual(wrapper.parent, archive)
+                self.assertIn(f'.include "{deck.name}"', wrapper.read_text().splitlines())
+                self.assertTrue(all(not Path(p).is_absolute()
+                                    for p in request["options"]["osdi_preload"]))
 
 
 if __name__ == "__main__":

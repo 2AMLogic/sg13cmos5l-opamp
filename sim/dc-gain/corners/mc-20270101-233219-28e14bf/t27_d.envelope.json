@@ -1,0 +1,300 @@
+{
+ "schema_version": 4,
+ "netlist": {
+  "path": "sim/dc-gain/corners/mc-20270101-233219-28e14bf/t27_d.spice",
+  "scope": "repo"
+ },
+ "status": "pass",
+ "corner_count": 600,
+ "passed": 600,
+ "failed": 0,
+ "errored": 0,
+ "inconclusive": 0,
+ "diagnostic_counts": {
+  "by_code": {
+   "dc_homotopy_recovery": 474
+  },
+  "by_severity": {
+   "info": 474
+  },
+  "corners_with_diagnostics": 474
+ },
+ "metrics": {
+  "sim__corner__count": 600,
+  "sim__corner__passed_count": 600,
+  "sim__corner__failed_count": 0,
+  "sim__corner__errored_count": 0,
+  "sim__corner__inconclusive_count": 0
+ },
+ "environment": {
+  "engine": "ngspice",
+  "engine_version": "47",
+  "ngspice_binary": "/usr/local/bin/ngspice",
+  "engine_build": {
+   "version_banner": "******\n** ngspice-47 : Circuit level simulation program\n** Compiled with KLU Direct Linear Solver\n** The U. C. Berkeley CAD Group\n** Copyright 1985-1994, Regents of the University of California.\n** Copyright 2001-2026, The ngspice team.\n** Please get your ngspice manual from https://ngspice.sourceforge.io/docs.html\n** Please file your bug-reports at http://ngspice.sourceforge.net/bugrep.html\n** Creation Date: Sat Dec 26 16:39:28 UTC 2026\n******",
+   "binary_sha256": "ac0358a190b4e7349223b0d49eb2e090a5a832275146ff7fa679e878e9ad39eb",
+   "probe": "ok",
+   "reason": null,
+   "binary_kind": "launcher",
+   "launcher_target": "/opt/eda/ngspice-47/ngspice/bin/ngspice",
+   "launcher_target_sha256": "8b94cdad49b3cf0e3ff5ce20421ac44e9051e6aa4f1756d1d6144542ac3aaa3c"
+  },
+  "ngspice_init": {
+   "source": "thread_pin",
+   "lines": [
+    "set num_threads=1"
+   ],
+   "sha256": "sha256:2ef8c1ce0b4d65b62053c99e75b2bad1d1158582c6ca6cfc19b1e255c84ecfbc"
+  },
+  "models_lib": {
+   "path": null,
+   "scope": "absent"
+  },
+  "model_library_closure": [
+   [
+    {
+     "library": "corner_section_libs[0]",
+     "name": "cornerCAP.lib",
+     "section": "cap_typ",
+     "files": {
+      "cap_cmomf.lib": "4704625f619ad55a0728ccd0b7c902155a974805833d1874901bd2262c642a5e",
+      "cap_cmomi.lib": "ea8e1e2b2efcb072c0b516138f4ef1900691d217b7f1d8a7e810efe2de5d5e9a"
+     }
+    },
+    {
+     "library": "corner_section_libs[1]",
+     "name": "cornerMOSlv.lib",
+     "section": "mos_tt_mismatch",
+     "files": {
+      "sg13g2_moslv_mismatch.lib": "2d3251e2d42eadb0f8af152a4915fdc60a68bceb95a2d17a52f90cfb34b7e63e",
+      "sg13g2_moslv_mod.lib": "84ec57080b9dd4666417f05db6f7b34c8dd3f12118929f9b308018613bece16e",
+      "sg13g2_moslv_mod_mismatch.lib": "fac66b4344da4e31dece9a95c32d7af5aac7b40a60b4e029201e1904fb4e8acd",
+      "sg13g2_moslv_parm.lib": "cbf10b8453a18bb70b8ad0d6e40faa0937338e699b5460947a94900db6c92a6e",
+      "sg13g2_moslv_stat.lib": "8d807e0ae41be381e655bf51f0eecf72269c8eaa022a2da59a1c90b0772e229a"
+     }
+    },
+    {
+     "library": "corner_section_libs[2]",
+     "name": "cornerRES.lib",
+     "section": "res_typ",
+     "files": {
+      "resistors_mod.lib": "7c77da0c0419c8a332550da3f934f530262bd452734090db827b68ff88d09c43",
+      "resistors_mod_mismatch.lib": "ce5ea8559df174fbdad8192e45e5d65772ae3af90af61ba295419b2cb5154b29",
+      "resistors_stat.lib": "9e34411ed09a569323adec8181e4bdd6832af279c9e05b181f00cb2e5d696db6"
+     }
+    }
+   ],
+   [
+    {
+     "library": "corner_section_libs[0]",
+     "name": "cornerCAP.lib",
+     "section": "cap_typ",
+     "files": {
+      "cap_cmomf.lib": "4704625f619ad55a0728ccd0b7c902155a974805833d1874901bd2262c642a5e",
+      "cap_cmomi.lib": "ea8e1e2b2efcb072c0b516138f4ef1900691d217b7f1d8a7e810efe2de5d5e9a"
+     }
+    },
+    {
+     "library": "corner_section_libs[1]",
+     "name": "cornerMOSlv.lib",
+     "section": "mos_ss_mismatch",
+     "files": {
+      "sg13g2_moslv_mismatch.lib": "2d3251e2d42eadb0f8af152a4915fdc60a68bceb95a2d17a52f90cfb34b7e63e",
+      "sg13g2_moslv_mod.lib": "84ec57080b9dd4666417f05db6f7b34c8dd3f12118929f9b308018613bece16e",
+      "sg13g2_moslv_mod_mismatch.lib": "fac66b4344da4e31dece9a95c32d7af5aac7b40a60b4e029201e1904fb4e8acd",
+      "sg13g2_moslv_parm.lib": "cbf10b8453a18bb70b8ad0d6e40faa0937338e699b5460947a94900db6c92a6e",
+      "sg13g2_moslv_stat.lib": "8d807e0ae41be381e655bf51f0eecf72269c8eaa022a2da59a1c90b0772e229a"
+     }
+    },
+    {
+     "library": "corner_section_libs[2]",
+     "name": "cornerRES.lib",
+     "section": "res_typ",
+     "files": {
+      "resistors_mod.lib": "7c77da0c0419c8a332550da3f934f530262bd452734090db827b68ff88d09c43",
+      "resistors_mod_mismatch.lib": "ce5ea8559df174fbdad8192e45e5d65772ae3af90af61ba295419b2cb5154b29",
+      "resistors_stat.lib": "9e34411ed09a569323adec8181e4bdd6832af279c9e05b181f00cb2e5d696db6"
+     }
+    }
+   ],
+   [
+    {
+     "library": "corner_section_libs[0]",
+     "name": "cornerCAP.lib",
+     "section": "cap_typ",
+     "files": {
+      "cap_cmomf.lib": "4704625f619ad55a0728ccd0b7c902155a974805833d1874901bd2262c642a5e",
+      "cap_cmomi.lib": "ea8e1e2b2efcb072c0b516138f4ef1900691d217b7f1d8a7e810efe2de5d5e9a"
+     }
+    },
+    {
+     "library": "corner_section_libs[1]",
+     "name": "cornerMOSlv.lib",
+     "section": "mos_ff_mismatch",
+     "files": {
+      "sg13g2_moslv_mismatch.lib": "2d3251e2d42eadb0f8af152a4915fdc60a68bceb95a2d17a52f90cfb34b7e63e",
+      "sg13g2_moslv_mod.lib": "84ec57080b9dd4666417f05db6f7b34c8dd3f12118929f9b308018613bece16e",
+      "sg13g2_moslv_mod_mismatch.lib": "fac66b4344da4e31dece9a95c32d7af5aac7b40a60b4e029201e1904fb4e8acd",
+      "sg13g2_moslv_parm.lib": "cbf10b8453a18bb70b8ad0d6e40faa0937338e699b5460947a94900db6c92a6e",
+      "sg13g2_moslv_stat.lib": "8d807e0ae41be381e655bf51f0eecf72269c8eaa022a2da59a1c90b0772e229a"
+     }
+    },
+    {
+     "library": "corner_section_libs[2]",
+     "name": "cornerRES.lib",
+     "section": "res_typ",
+     "files": {
+      "resistors_mod.lib": "7c77da0c0419c8a332550da3f934f530262bd452734090db827b68ff88d09c43",
+      "resistors_mod_mismatch.lib": "ce5ea8559df174fbdad8192e45e5d65772ae3af90af61ba295419b2cb5154b29",
+      "resistors_stat.lib": "9e34411ed09a569323adec8181e4bdd6832af279c9e05b181f00cb2e5d696db6"
+     }
+    }
+   ]
+  ],
+  "models_lib_sha256": null,
+  "models_lib_sha256_scope": "local",
+  "netlist_sha256": "9077ec57f833701973cf49b7c29272e145d6f8fa8e53de06783847067704dce7",
+  "netlist_sha256_scope": "staged",
+  "netlist_closure": [
+   {
+    "path": "sim/dc-gain/corners/mc-20270101-233219-28e14bf/t27_d.spice",
+    "scope": "repo",
+    "sha256": "9077ec57f833701973cf49b7c29272e145d6f8fa8e53de06783847067704dce7"
+   },
+   {
+    "path": "sim/dc-gain/corners/mc-20270101-233219-28e14bf/deck_d.spice",
+    "scope": "repo",
+    "sha256": "8d7cf1270523389d11d62df7e6ae56ffda3dc495b264c2cdcb60dd9138eb5f1c"
+   }
+  ],
+  "threads_per_worker": 1,
+  "max_workers": 1,
+  "request_identity": "sha256:7fdb00ab10cb950a8139c6566f2e8967f82e8363bee093cda11f5caa23ef7408",
+  "netlist_identity": "sha256:8f8a94ea9433abeff502782c3f3adbd519ee02f9a1b651d299f97d9884c1e3c0",
+  "osdi_preload": [
+   {
+    "name": "psp103.osdi",
+    "path": null,
+    "scope": "external",
+    "sha256": "38b72b6044881daf28145678c408e1c60285ae561912b8f4b12de75b6788f469",
+    "build": {
+     "status": "unavailable",
+     "reason": "no_manifest"
+    }
+   },
+   {
+    "name": "psp103_nqs.osdi",
+    "path": null,
+    "scope": "external",
+    "sha256": "a44226c50e4998a3b6a6699a770800bb36083950bd95de618ec1fb45741cc99a",
+    "build": {
+     "status": "unavailable",
+     "reason": "no_manifest"
+    }
+   },
+   {
+    "name": "r3_cmc.osdi",
+    "path": null,
+    "scope": "external",
+    "sha256": "4fead17bc2e9cbfe3df6f106e9dbd6f2cdcd48c002af9c56c2ca0b0712fce350",
+    "build": {
+     "status": "unavailable",
+     "reason": "no_manifest"
+    }
+   },
+   {
+    "name": "cap_cmomi.osdi",
+    "path": null,
+    "scope": "external",
+    "sha256": "61491e722c30425eb0e6ac0e79bc5ad28b5491ad516d5405a960c6412acac704",
+    "build": {
+     "status": "unavailable",
+     "reason": "no_manifest"
+    }
+   },
+   {
+    "name": "cap_cmomf.osdi",
+    "path": null,
+    "scope": "external",
+    "sha256": "52ce5c95055aeb8d7d3c72c7fba5b78093174a9d2d9142360ebb4d5ae0b8f714",
+    "build": {
+     "status": "unavailable",
+     "reason": "no_manifest"
+    }
+   }
+  ],
+  "corner_section_libs": [
+   {
+    "name": "cornerCAP.lib",
+    "path": null,
+    "scope": "external",
+    "sha256": "6813c423f6669bf03f0e7fddda5f032ba6ec7e94b6ed1c4bf117311ed0cdb1d1"
+   },
+   {
+    "name": "cornerMOSlv.lib",
+    "path": null,
+    "scope": "external",
+    "sha256": "03d505847c880d233b341be115a1e5460edf4d8e9b3e8a7df791a52fa4455d67"
+   },
+   {
+    "name": "cornerRES.lib",
+    "path": null,
+    "scope": "external",
+    "sha256": "c6d749e72cfa2e06e4a14fac3f5662541bf6197b89265ecbedd632fd3503c425"
+   }
+  ],
+  "engine_host": "local",
+  "backend": {
+   "resolved": "local-parallel",
+   "source": "env",
+   "requested": "local-parallel"
+  },
+  "monte_carlo": {
+   "n": 200,
+   "seed": 20261229,
+   "vary": "mismatch",
+   "family_mismatch": [
+    {
+     "family": "mosfet",
+     "active": null,
+     "note": "mismatch activity for the 'mosfet' family is not independently verified for PDK family 'sg13cmos5l'; treat any sampled spread for it as unconfirmed."
+    },
+    {
+     "family": "capacitor",
+     "active": null,
+     "note": "mismatch activity for the 'capacitor' family is not independently verified for PDK family 'sg13cmos5l'; treat any sampled spread for it as unconfirmed."
+    },
+    {
+     "family": "other",
+     "active": null,
+     "note": "mismatch activity for the 'other' family is not independently verified for PDK family 'sg13cmos5l'; treat any sampled spread for it as unconfirmed."
+    }
+   ],
+   "family_mismatch_scan": {
+    "scanned": [
+     "sim/dc-gain/corners/mc-20270101-233219-28e14bf/t27_d.spice",
+     "sim/dc-gain/corners/mc-20270101-233219-28e14bf/deck_d.spice"
+    ],
+    "not_scanned": []
+   }
+  }
+ },
+ "provenance": {
+  "klt_version": "0.10.18.dev1+ge529ab2cdb5c",
+  "klt_git_commit": "e529ab2cdb5c5be987d365bc2bb2849b836435c0",
+  "klt_reinstall_spec": "klayout-tools @ git+https://github.com/2AMLogic/klayout-tools@e529ab2cdb5c5be987d365bc2bb2849b836435c0",
+  "klayout_version": "0.30.14",
+  "pdk": {
+   "name": "ihp-sg13cmos5l",
+   "source": "PDK_ROOT environment variable",
+   "version": "git:f7bca32694fe3d58be0cc7d9df4b9f5db7161a14",
+   "install": null,
+   "store_layout": "flat"
+  },
+  "deck": null,
+  "input": {
+   "content_hash": "sha256:9077ec57f833701973cf49b7c29272e145d6f8fa8e53de06783847067704dce7",
+   "role": "netlist"
+  }
+ }
+}

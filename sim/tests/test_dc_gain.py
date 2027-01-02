@@ -73,6 +73,18 @@ class DcGain(unittest.TestCase):
         self.assertIn("BELOW", g.show_gain(59.999))
         self.assertNotIn("BELOW", g.show_gain(60.0))
 
+    def test_headroom_after_resizing_the_input_pair(self):
+        path = DC_GAIN / "corners" / "20270101-233209-28e14bf" / "measurements.json.gz"
+        raw = json.loads(gzip.decompress(path.read_bytes()))
+        self.assertEqual(set(raw), {f"{p}@{t}" for p in ("tt", "ss", "ff", "sf", "fs")
+                                    for t in (-40, 27, 125)})
+        points = [self.gain.point(m, s) for m in raw.values() for s in self.bench.SUPPLIES]
+        self.assertAlmostEqual(min(p["a0"] for p in points), 75.87, places=2)
+        self.assertLessEqual(max(p["idd"] for p in points), 119.7)
+        for dev, low in {"m7": 23.5678, "m7c": 32.3030, "m8": 22.7577, "m8c": 18.2971}.items():
+            self.assertAlmostEqual(min(p["margins"][dev] for p in points), low, places=4)
+            self.assertTrue(all(p["margins"][dev] >= 10 for p in points))
+
 
 if __name__ == "__main__":
     unittest.main()
